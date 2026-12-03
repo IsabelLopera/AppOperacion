@@ -63,6 +63,8 @@ public class LoginActivity extends AppCompatActivity {
 
 
     private SignInButton signInButton;
+    private View layoutLoading;
+    private TextView tvLoginEstado;
     private FirebaseAuth mAuth;
     private GoogleSignInClient googleSignInClient;
     private static final int RC_SIGN_IN = 123;
@@ -76,6 +78,8 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login2);
         signInButton = findViewById(R.id.loginGoogle);
+        layoutLoading = findViewById(R.id.layout_login_loading);
+        tvLoginEstado = findViewById(R.id.tv_login_estado);
         sharedPref = this.getSharedPreferences("SESIONES", Context.MODE_PRIVATE);
         editor = sharedPref.edit();
 
@@ -98,7 +102,21 @@ public class LoginActivity extends AppCompatActivity {
     }
 
 
+    private void mostrarCargando(boolean cargando, String mensaje) {
+        if (layoutLoading != null) {
+            layoutLoading.setVisibility(cargando ? View.VISIBLE : View.GONE);
+        }
+        if (tvLoginEstado != null && mensaje != null) {
+            tvLoginEstado.setText(mensaje);
+        }
+        if (signInButton != null) {
+            signInButton.setEnabled(!cargando);
+            signInButton.setAlpha(cargando ? 0.5f : 1.0f);
+        }
+    }
+
     private void signIn(){
+        mostrarCargando(true, "Conectando con Google...");
         Intent signInIntent = googleSignInClient.getSignInIntent();
         startActivityForResult(signInIntent, RC_SIGN_IN);
     }
@@ -113,6 +131,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void updateUI(FirebaseUser user) {
         if (user != null) {
+            mostrarCargando(true, "Cargando sesión...");
             home();
         }
     }
@@ -128,10 +147,12 @@ public class LoginActivity extends AppCompatActivity {
             Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
             try {
                 GoogleSignInAccount account = task.getResult(ApiException.class);
+                mostrarCargando(true, "Verificando permisos...");
                 firebaseAuthWithGoogle(account);
             } catch (ApiException e) {
+                mostrarCargando(false, null);
                 System.out.println(e.getMessage());
-                Toast.makeText(getApplicationContext(),"No es posible el acceso  por medio de google" , Toast.LENGTH_LONG).show();
+                Toast.makeText(getApplicationContext(),"No es posible el acceso por medio de google" , Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -144,28 +165,24 @@ public class LoginActivity extends AppCompatActivity {
                     public void onSuccess(DocumentSnapshot documentSnapshot) {
                         if (documentSnapshot.exists()) {
                             List<ArrayList> rol = (List<ArrayList>) documentSnapshot.get("rol");
-                            //String rol = documentSnapshot.getString("rol");
                             String doc = documentSnapshot.getString("documento");
-                            editor.putString("rol",rol.toString());
-                            editor.putString("documento",doc);
+                            editor.putString("rol", rol != null ? rol.toString() : "[]");
+                            editor.putString("documento", doc != null ? doc : "");
                             editor.apply();
-                          //  FirebaseAuth auth = FirebaseAuth.getInstance();
+                            mostrarCargando(true, "Ingresando a la app...");
                             mAuth.signInWithCredential(GoogleAuthProvider.getCredential(account.getIdToken(), null)).addOnCompleteListener(new OnCompleteListener<AuthResult>() {
                                 @Override
                                 public void onComplete(Task<AuthResult> task) {
                                     if (task.isSuccessful()) {
-                                        // Inicio de sesión en Firebase exitoso
-
                                         home();
-                                        // Hacer algo con el usuario autenticado
                                     } else {
-                                        // Error en el inicio de sesión en Firebase
+                                        mostrarCargando(false, null);
                                         Toast.makeText(getApplicationContext(),"Error en el inicio de sesión en Firebase" , Toast.LENGTH_LONG).show();
                                     }
                                 }
                             });
                         } else {
-                            // El documento del usuario no existe
+                            mostrarCargando(false, null);
                             logout();
                             Toast.makeText(getApplicationContext(),"Este usuario no tiene autorización." , Toast.LENGTH_LONG).show();
                         }
@@ -174,7 +191,7 @@ public class LoginActivity extends AppCompatActivity {
                 .addOnFailureListener(new OnFailureListener() {
                     @Override
                     public void onFailure(@NonNull Exception e) {
-                        // Error al obtener los datos del usuario
+                        mostrarCargando(false, null);
                         logout();
                         Toast.makeText(getApplicationContext(),"Ocurrió un error al obtener los datos." , Toast.LENGTH_LONG).show();
                     }

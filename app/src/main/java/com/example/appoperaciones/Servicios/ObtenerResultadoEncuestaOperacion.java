@@ -59,6 +59,8 @@ public class ObtenerResultadoEncuestaOperacion extends AsyncTask<String, Void, S
         try {
             URL url = new URL(connstr);
             http = (HttpURLConnection) url.openConnection();
+            http.setConnectTimeout(8000);
+            http.setReadTimeout(12000);
             http.setRequestMethod("POST");
             http.setDoInput(true);
             http.setDoOutput(true);

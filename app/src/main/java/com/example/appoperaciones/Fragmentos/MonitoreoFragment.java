@@ -1,5 +1,7 @@
 package com.example.appoperaciones.Fragmentos;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
@@ -17,6 +19,8 @@ import com.example.appoperaciones.Adaptadores.MonitoreoAdapter;
 import com.example.appoperaciones.Clases.MonitoreoTienda;
 import com.example.appoperaciones.R;
 import com.example.appoperaciones.Servicios.MonitoreoService;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,41 +94,57 @@ public class MonitoreoFragment extends Fragment {
         adapter = new MonitoreoAdapter(listaMonitoreo);
         recyclerView.setAdapter(adapter);
 
-        // ✅ Cargar los datos por primera vez
+        // Mostrar última caché inmediatamente si existe y actualizar en paralelo
+        cargarCacheLocal(progressBar);
         cargarDatos(null, progressBar);
 
         return view;
     }
 
+    private void cargarCacheLocal(ProgressBar progressBar) {
+        if (getContext() == null) return;
+        try {
+            SharedPreferences sp = getContext().getSharedPreferences("monitoreo_cache", Context.MODE_PRIVATE);
+            String raw = sp.getString("ultima_lista", "");
+            if (!raw.isEmpty()) {
+                List<MonitoreoTienda> cache = new Gson().fromJson(raw, new TypeToken<List<MonitoreoTienda>>() {}.getType());
+                if (cache != null && !cache.isEmpty()) {
+                    listaMonitoreo.clear();
+                    listaMonitoreo.addAll(cache);
+                    adapter.notifyDataSetChanged();
+                    alertaCritica.setVisibility(hayAlertaCritica(cache) ? View.VISIBLE : View.GONE);
+                    if (progressBar != null) progressBar.setVisibility(View.GONE);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     private void cargarDatos(SwipeRefreshLayout swipeRefreshLayout, ProgressBar progressBar) {
         MonitoreoService service = new MonitoreoService();
         service.obtenerMonitoreo(new MonitoreoService.CallbackMonitoreo() {
             @Override
             public void onResult(List<MonitoreoTienda> monitoreos) {
-                requireActivity().runOnUiThread(() -> {
-                    listaMonitoreo.clear();
-                    listaMonitoreo.addAll(monitoreos);
-                    adapter.notifyDataSetChanged();
+                if (!isAdded() || getContext() == null) return;
+                listaMonitoreo.clear();
+                listaMonitoreo.addAll(monitoreos);
+                adapter.notifyDataSetChanged();
+                alertaCritica.setVisibility(hayAlertaCritica(monitoreos) ? View.VISIBLE : View.GONE);
 
-                    if (hayAlertaCritica(monitoreos)) {
-                        alertaCritica.setVisibility(View.VISIBLE);
-                    } else {
-                        alertaCritica.setVisibility(View.GONE);
-                    }
+                try {
+                    getContext().getSharedPreferences("monitoreo_cache", Context.MODE_PRIVATE)
+                            .edit().putString("ultima_lista", new Gson().toJson(monitoreos)).apply();
+                } catch (Exception ignored) {}
 
-                    if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
-                    if (progressBar != null) progressBar.setVisibility(View.GONE);
-                });
+                if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
             }
 
             @Override
             public void onError(Exception e) {
-                requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(getContext(), "Error al obtener datos", Toast.LENGTH_SHORT).show();
-                    if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
-                    if (progressBar != null) progressBar.setVisibility(View.GONE);
-                });
+                if (!isAdded() || getContext() == null) return;
+                Toast.makeText(getContext(), "No se pudo actualizar monitoreo; intenta deslizar para reintentar.", Toast.LENGTH_SHORT).show();
+                if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
             }
         });
     }

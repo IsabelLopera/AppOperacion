@@ -78,38 +78,53 @@ public class HorarioAdminFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-
-        // Inflate the layout for this fragment
-        View  view =inflater.inflate(R.layout.fragment_horario_admin, container, false);
+        View view = inflater.inflate(R.layout.fragment_horario_admin, container, false);
         recyclerView = view.findViewById(R.id.recyclerview);
-        TextView textInfo =  view.findViewById(R.id.textInfo);
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext(),LinearLayoutManager.VERTICAL,false));
-        RecyclerHorarioAdmin recyclerHorarioAdmin= new RecyclerHorarioAdmin(MostrarDatos(),getContext(),textInfo);
+        TextView textInfo = view.findViewById(R.id.textInfo);
+        android.widget.ProgressBar pb = view.findViewById(R.id.pb_horario_loading);
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false));
+        ArrayList<JsonObject> lista = new ArrayList<>();
+        RecyclerHorarioAdmin recyclerHorarioAdmin = new RecyclerHorarioAdmin(lista, getContext(), textInfo);
         recyclerView.setAdapter(recyclerHorarioAdmin);
-        recyclerHorarioAdmin.updateEmptyView();
 
+        if (pb != null) pb.setVisibility(View.VISIBLE);
+        textInfo.setVisibility(View.GONE);
+        new Thread(() -> {
+            ArrayList<JsonObject> cargados = MostrarDatos();
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    if (pb != null) pb.setVisibility(View.GONE);
+                    lista.clear();
+                    lista.addAll(cargados);
+                    recyclerHorarioAdmin.notifyDataSetChanged();
+                    recyclerHorarioAdmin.updateEmptyView();
+                });
+            }
+        }).start();
 
-        return  view;
+        return view;
     }
-
 
     public ArrayList<JsonObject> MostrarDatos(){
         ArrayList<JsonObject> lista = new ArrayList<>();
         try {
-            String resp =new ObtenerHorariosAdministradoresDia(getContext()).execute().get();
+            android.content.Context ctx = getContext() != null ? getContext().getApplicationContext() : null;
+            if (ctx == null) return lista;
+            String resp = new ObtenerHorariosAdministradoresDia(ctx).execute().get();
             if(isJSONArrayValid(resp)){
-                lista = new Gson().fromJson(resp,type );
-            } else {
-                Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
+                lista = new Gson().fromJson(resp, type);
+            } else if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (isAdded() && getContext() != null) {
+                        Toast.makeText(getContext(), "Error en el servicio de horarios", Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
-
-        } catch (ExecutionException e) {
-            e.printStackTrace();
-        } catch (InterruptedException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
-        return  lista;
+        return lista;
     }
 
     private boolean isJSONArrayValid(String jsonArrayString) {

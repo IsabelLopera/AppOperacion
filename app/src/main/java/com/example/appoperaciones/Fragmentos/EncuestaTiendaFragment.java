@@ -221,29 +221,8 @@ public class EncuestaTiendaFragment extends Fragment {
     }
 
     public ArrayList<Tienda> obtenerTiendas(){
-        ArrayList<Tienda> lista = new ArrayList<>();
-
-        try {
-            lista.add(new Tienda(0,"Seleccionar"));
-            String resp =new CRUDTiempoPedido(getContext()).execute().get();
-                JSONArray lista_obtenida = new JSONArray(resp);
-                for(int i = 0; lista_obtenida.length()> i; i++){
-                    JSONObject jsonObject = lista_obtenida.getJSONObject(i);
-                    lista.add(new Tienda(jsonObject.getInt("idtienda"),jsonObject.getString("tienda")));
-                }
-            ArrayAdapter<Tienda> dataAdapter = new ArrayAdapter<Tienda>(getContext(),android.R.layout.simple_spinner_item,lista);
-            dataAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spinner_tiendas.setAdapter(dataAdapter);
-
-        } catch (ExecutionException e) {
-            System.out.println(e);
-        } catch (InterruptedException e) {
-            System.out.println(e);
-        } catch (JSONException e) {
-            //Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-            System.out.println(e);
-        }
-        return  lista;
+        com.example.appoperaciones.Clases.TiendasAsyncHelper.cargarTiendasEnSpinner(this, spinner_tiendas, "Seleccionar");
+        return new ArrayList<>();
     }
 
 

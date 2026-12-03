@@ -32,6 +32,13 @@ android:layout_height="match_parent">
 
 </LinearLayout>
 
+    <ProgressBar
+        android:id="@+id/pb_horario_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/textInfo"
         android:layout_width="wrap_content"

@@ -30,6 +30,8 @@ public class GetTiendas extends AsyncTask<String, Void, String>  {
         try {
             URL url = new URL(connstr);
             http = (HttpURLConnection) url.openConnection();
+            http.setConnectTimeout(8000);
+            http.setReadTimeout(12000);
             http.setRequestMethod("POST");
             http.setDoInput(true);
 

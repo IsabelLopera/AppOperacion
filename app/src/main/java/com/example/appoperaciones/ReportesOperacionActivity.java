@@ -291,38 +291,55 @@ public class ReportesOperacionActivity extends AppCompatActivity {
 
 
      void  ObtenerRol(){
+         android.widget.ProgressBar mainPb = findViewById(R.id.progressBar);
+         String cachedPerms = sharedPref.getString("permisos", "");
+         if (!cachedPerms.isEmpty()) {
+             verificarPermisos(cachedPerms);
+         } else if (mainPb != null) {
+             mainPb.setVisibility(android.view.View.VISIBLE);
+         }
 
          try {
              String rol = sharedPref.getString("rol","");
+             if (rol == null || rol.trim().isEmpty()) {
+                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                 return;
+             }
              List<String> pm = new ArrayList<>();
              JSONArray jsonArray = new JSONArray(rol);
              int totalConsultas = jsonArray.length();
+             if (totalConsultas == 0) {
+                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                 return;
+             }
              AtomicInteger consultasCompletadas = new AtomicInteger(0);
 
-             for (int i = 0; i < jsonArray.length(); i++) {
+             for (int i = 0; i < totalConsultas; i++) {
                  String rolId = jsonArray.getString(i);
                  db.collection("Roles").document(rolId).get()
-                         .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
-                             @Override
-                             public void onSuccess(DocumentSnapshot documentSnapshot) {
-                                 if (documentSnapshot.exists()) {
-                                     pm.addAll((List<String>) documentSnapshot.get("permisos"));
-                                     // Verificar si todas las consultas han terminado
-                                     if (consultasCompletadas.incrementAndGet() == totalConsultas) {
-                                         // Se han completado todas las consultas, ejecutar el código final
-                                         editor.putString("permisos", pm.toString());
-                                         verificarPermisos(pm.toString());
-                                     }
+                         .addOnCompleteListener(task -> {
+                             if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
+                                 Object pObj = task.getResult().get("permisos");
+                                 if (pObj instanceof List) {
+                                     pm.addAll((List<String>) pObj);
+                                 }
+                             }
+                             if (consultasCompletadas.incrementAndGet() == totalConsultas) {
+                                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                                 if (!pm.isEmpty()) {
+                                     editor.putString("permisos", pm.toString());
+                                     editor.apply();
+                                     verificarPermisos(pm.toString());
+                                 } else if (cachedPerms.isEmpty()) {
+                                     Toast.makeText(getApplicationContext(), "No se pudieron cargar los permisos.", Toast.LENGTH_SHORT).show();
                                  }
                              }
                          });
              }
          } catch (JSONException e) {
+             if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
              e.printStackTrace();
          }
-
-
-
     }
 
 
@@ -331,30 +348,30 @@ public class ReportesOperacionActivity extends AppCompatActivity {
            GenerarReporteOperacion service = new GenerarReporteOperacion(this);
            Dialog dialog = new Dialog(this, R.style.CustomAlertDialog);
            dialog.setContentView(R.layout.custom_dialog);
+           dialog.setCancelable(true);
            service.setAsyncTaskListener(new AsyncTaskListener() {
                    @Override
                    public void showProgressBar() {
-                       if(!dialog.isShowing()){
+                       if(!isFinishing() && !isDestroyed() && !dialog.isShowing()){
                            dialog.show();
                        }
-
                    }
 
                    @Override
                    public void CloseProgressBar() {
-                       if(dialog.isShowing()){
+                       if(!isFinishing() && !isDestroyed() && dialog.isShowing()){
                            dialog.dismiss();
                        }
                    }
 
                    @Override
                    public void datos(String resp) {
-
-                       if (!resp.contains("Error en servicio")) {
+                       if (isFinishing() || isDestroyed()) return;
+                       if (resp != null && !resp.contains("Error en servicio") && !resp.trim().isEmpty()) {
                            ReporteGeneralFragment fragment = ReporteGeneralFragment.newInstance(resp, "");
-                           getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commit();
+                           getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commitAllowingStateLoss();
                        } else {
-                           Toast.makeText(getApplicationContext(), resp, Toast.LENGTH_LONG).show();
+                           Toast.makeText(getApplicationContext(), resp != null && !resp.isEmpty() ? resp : "No se pudo cargar el reporte.", Toast.LENGTH_LONG).show();
                        }
                    }
                });
@@ -371,29 +388,30 @@ public class ReportesOperacionActivity extends AppCompatActivity {
             GenerarReporteOperacionVenta service = new GenerarReporteOperacionVenta(this);
             Dialog dialog = new Dialog(this, R.style.CustomAlertDialog);
             dialog.setContentView(R.layout.custom_dialog);
+            dialog.setCancelable(true);
             service.setAsyncTaskListener(new AsyncTaskListener() {
                 @Override
                 public void showProgressBar() {
-                    if(!dialog.isShowing()){
+                    if(!isFinishing() && !isDestroyed() && !dialog.isShowing()){
                         dialog.show();
                     }
-
                 }
 
                 @Override
                 public void CloseProgressBar() {
-                    if(dialog.isShowing()){
+                    if(!isFinishing() && !isDestroyed() && dialog.isShowing()){
                         dialog.dismiss();
                     }
                 }
 
                 @Override
                 public void datos(String resp) {
-                    if (!resp.contains("Error en servicio")) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (resp != null && !resp.contains("Error en servicio") && !resp.trim().isEmpty()) {
                         OperacionVentasFragment fragment = OperacionVentasFragment.newInstance(resp, "");
-                        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commit();
+                        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commitAllowingStateLoss();
                     } else {
-                        Toast.makeText(getApplicationContext(), resp, Toast.LENGTH_LONG).show();
+                        Toast.makeText(getApplicationContext(), resp != null && !resp.isEmpty() ? resp : "No se pudo cargar el reporte.", Toast.LENGTH_LONG).show();
                     }
                 }
             });

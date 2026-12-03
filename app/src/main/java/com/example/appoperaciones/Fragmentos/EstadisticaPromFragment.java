@@ -218,35 +218,8 @@ public class EstadisticaPromFragment extends Fragment {
 
 
      public ArrayList<Tienda> MostrarTiendas(){
-         ArrayList<Tienda> lista = new ArrayList<>();
-
-         try {
-             lista.add(new Tienda(0,"Todas"));
-             String resp =new CRUDTiempoPedido(getContext()).execute().get();
-             if(isJSONArrayValid(resp)){
-                 JSONArray lista_obtenida = new JSONArray(resp);
-                 for(int i = 0; lista_obtenida.length()> i; i++){
-                     JSONObject jsonObject = lista_obtenida.getJSONObject(i);
-                     lista.add(new Tienda(jsonObject.getInt("idtienda"),jsonObject.getString("tienda")));
-                 }
-
-             } else {
-                 Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-
-             }
-
-             ArrayAdapter<Tienda> dataAdapter = new ArrayAdapter<Tienda>(getContext(),android.R.layout.simple_spinner_item,lista);
-             dataAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-             spinner_tiendas.setAdapter(dataAdapter);
-
-         } catch (ExecutionException e) {
-             e.printStackTrace();
-         } catch (InterruptedException e) {
-             e.printStackTrace();
-         } catch (JSONException e) {
-             e.printStackTrace();
-         }
-         return  lista;
+         com.example.appoperaciones.Clases.TiendasAsyncHelper.cargarTiendasEnSpinner(this, spinner_tiendas, "Todas");
+         return new ArrayList<>();
      }
 
      private boolean isJSONArrayValid(String jsonArrayString) {

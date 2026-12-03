@@ -1,5 +1,7 @@
 package com.example.appoperaciones.Clases;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
@@ -89,8 +91,32 @@ public class ActasCatalogos {
     private final List<EmpleadoItem> empleados = new ArrayList<>();
     private final List<TiendaItem> tiendas = new ArrayList<>();
     private final Map<Integer, EmpleadoItem> empById = new HashMap<>();
+    private static final String PREF_NAME = "actas_catalogos_cache";
+    private static final String PREF_KEY_JSON = "catalogos_json";
 
     private ActasCatalogos() {}
+
+    public synchronized void saveToPrefs(Context context, JSONObject root) {
+        if (context == null || root == null) return;
+        try {
+            SharedPreferences sp = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            sp.edit().putString(PREF_KEY_JSON, root.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    public synchronized boolean loadFromPrefs(Context context) {
+        if (context == null) return false;
+        if (isReady()) return true;
+        try {
+            SharedPreferences sp = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            String raw = sp.getString(PREF_KEY_JSON, "");
+            if (!raw.isEmpty()) {
+                updateFromResponse(new JSONObject(raw));
+                return isReady();
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
 
     public static synchronized ActasCatalogos getInstance() {
         if (instance == null) {

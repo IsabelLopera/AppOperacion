@@ -6,36 +6,29 @@ import android.os.Looper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 
 /**
- * Cliente HTTP para consumir los servlets de Actas Digitales en ProyectoPizzaAmericana:
+ * Cliente HTTP nativo (HttpURLConnection, consistente con el resto de AppOperaciones)
+ * para consumir los servlets de Actas Digitales en ProyectoPizzaAmericana:
  *  - ObtenerTiposActaAPP
  *  - ObtenerActasAPP
  *  - GuardarActaAPP
  */
 public class ActasApiClient {
 
-    private static final String BASE_URL = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana";
-    private static final MediaType JSON_MEDIA_TYPE = MediaType.get("application/json; charset=utf-8");
-
-    private static final OkHttpClient client = new OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build();
+    private static final String BASE_URL = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana";
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int READ_TIMEOUT_MS = 15000;
 
     private static final ExecutorService executor = Executors.newCachedThreadPool();
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -125,18 +118,31 @@ public class ActasApiClient {
     }
 
     public static void guardarActa(JSONObject payload, ApiCallback<JSONObject> callback) {
-        String url = BASE_URL + "/GuardarActaAPP";
+        String urlStr = BASE_URL + "/GuardarActaAPP";
         executor.execute(() -> {
-            RequestBody body = RequestBody.create(payload.toString(), JSON_MEDIA_TYPE);
-            Request request = new Request.Builder()
-                    .url(url)
-                    .post(body)
-                    .build();
-            try (Response response = client.newCall(request).execute()) {
-                ResponseBody respBody = response.body();
-                String raw = respBody != null ? respBody.string() : "";
-                if (!response.isSuccessful()) {
-                    postError(callback, "Error HTTP " + response.code() + " al guardar acta.");
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                conn.setReadTimeout(25000);
+                conn.setDoInput(true);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                conn.setRequestProperty("Accept", "application/json");
+
+                byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                    os.flush();
+                }
+
+                int code = conn.getResponseCode();
+                InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                String raw = readStream(is);
+                if (code < 200 || code >= 300) {
+                    postError(callback, "Error HTTP " + code + " al guardar acta.");
                     return;
                 }
                 JSONObject json = new JSONObject(raw);
@@ -147,28 +153,51 @@ public class ActasApiClient {
                 }
             } catch (Exception e) {
                 postError(callback, "Error de comunicación al guardar: " + e.getMessage());
+            } finally {
+                if (conn != null) conn.disconnect();
             }
         });
     }
 
-    private static void executeGet(String url, ApiCallback<JSONObject> callback) {
+    private static void executeGet(String urlStr, ApiCallback<JSONObject> callback) {
         executor.execute(() -> {
-            Request request = new Request.Builder().url(url).get().build();
-            try (Response response = client.newCall(request).execute()) {
-                ResponseBody respBody = response.body();
-                String raw = respBody != null ? respBody.string() : "";
-                if (!response.isSuccessful()) {
-                    postError(callback, "Error HTTP " + response.code() + " en el servicio.");
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                conn.setReadTimeout(READ_TIMEOUT_MS);
+                conn.setDoInput(true);
+                conn.setRequestProperty("Accept", "application/json");
+
+                int code = conn.getResponseCode();
+                InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                String raw = readStream(is);
+                if (code < 200 || code >= 300) {
+                    postError(callback, "Error HTTP " + code + " en el servicio.");
                     return;
                 }
                 JSONObject json = new JSONObject(raw);
                 mainHandler.post(() -> callback.onSuccess(json));
-            } catch (IOException e) {
-                postError(callback, "Sin conexión con el servidor: " + e.getMessage());
             } catch (Exception e) {
-                postError(callback, "Respuesta inválida del servidor: " + e.getMessage());
+                postError(callback, "Sin conexión con el servidor: " + e.getMessage());
+            } finally {
+                if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    private static String readStream(InputStream is) throws Exception {
+        if (is == null) return "";
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        return sb.toString();
     }
 
     private static void postError(ApiCallback<?> callback, String message) {

@@ -152,21 +152,28 @@ public class ActasFragment extends Fragment {
     }
 
     private void cargarCatalogosYActas() {
-        pbLoading.setVisibility(View.VISIBLE);
+        // 1. Pintar filtros inmediatamente desde caché local si existe
+        if (ActasCatalogos.getInstance().loadFromPrefs(getContext())) {
+            poblarSpinnersFiltro();
+        }
+        // 2. Cargar listado y refrescar catálogos en paralelo (sin bloquear el listado)
+        consultarActas();
+
         ActasApiClient.obtenerTiposYCatalogos(new ActasApiClient.ApiCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject data) {
                 if (!isAdded()) return;
                 ActasCatalogos.getInstance().updateFromResponse(data);
+                ActasCatalogos.getInstance().saveToPrefs(getContext(), data);
                 poblarSpinnersFiltro();
-                consultarActas();
             }
 
             @Override
             public void onError(String message) {
                 if (!isAdded()) return;
-                pbLoading.setVisibility(View.GONE);
-                Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+                if (!ActasCatalogos.getInstance().isReady()) {
+                    Toast.makeText(getContext(), "Catálogos: " + message, Toast.LENGTH_LONG).show();
+                }
             }
         });
     }
@@ -223,6 +230,7 @@ public class ActasFragment extends Fragment {
                 adapter.setItems(data);
                 int count = data != null ? data.length() : 0;
                 tvContador.setText(count + (count == 1 ? " registro" : " registros"));
+                tvVacio.setText("No se encontraron actas en el rango seleccionado.");
                 tvVacio.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
             }
 
@@ -230,6 +238,8 @@ public class ActasFragment extends Fragment {
             public void onError(String message) {
                 if (!isAdded()) return;
                 pbLoading.setVisibility(View.GONE);
+                tvVacio.setText("No se pudo cargar (" + message + "). Toca CONSULTAR para reintentar.");
+                tvVacio.setVisibility(View.VISIBLE);
                 Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
             }
         });

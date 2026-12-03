@@ -34,6 +34,8 @@
     </item>
     <item android:visible="false" android:id="@+id/resultado_encuesta" android:icon="@drawable/ic_baseline_ballot_24" android:title="Resultados de encuesta"/>
 
+    <item android:visible="false" android:id="@+id/actas_formatos" android:icon="@drawable/ic_baseline_assignment_24" android:title="Actas y Formatos" />
+
     <item android:visible="false" android:id="@+id/monitoreo" android:icon="@drawable/baseline_api_24"
         android:title="Monitoreo">
     </item>

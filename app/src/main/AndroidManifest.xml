@@ -17,6 +17,13 @@
         android:usesCleartextTraffic="true">
         <activity android:name=".ResultadoEncuestaActivity"></activity>
         <activity
+            android:name=".ActaDetalleActivity"
+            android:label="Vista Previa de Acta" />
+        <activity
+            android:name=".ActaFormularioActivity"
+            android:label="Diligenciar Acta"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".EncuestaTiendaActivity"
             android:label="Encuesta"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

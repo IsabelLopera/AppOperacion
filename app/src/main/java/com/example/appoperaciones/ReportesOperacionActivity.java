@@ -13,6 +13,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
+import com.example.appoperaciones.Fragmentos.ActasFragment;
 import com.example.appoperaciones.Fragmentos.BloqueoTiendaFragment;
 import com.example.appoperaciones.Fragmentos.ConsultaBloqueosFragment;
 import com.example.appoperaciones.Fragmentos.EgresosFragment;
@@ -180,6 +181,11 @@ public class ReportesOperacionActivity extends AppCompatActivity {
                     case R.id.resultado_encuesta:{
                         getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container,new ResultEncuestaFragment()).commit();
 
+                        break;
+                    }
+
+                    case R.id.actas_formatos:{
+                        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container,new ActasFragment()).commit();
                         break;
                     }
 

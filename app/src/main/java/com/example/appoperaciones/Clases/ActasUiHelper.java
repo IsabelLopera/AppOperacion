@@ -371,29 +371,29 @@ public class ActasUiHelper {
 
             sb.append("<div class='sec-bar'>").append(esc(tDef.optString("titulo", clave))).append("</div>");
             sb.append("<table><thead><tr><th style='width:28px;'>#</th>");
-            java.util.List<JSONObject> colsVis = new java.util.ArrayList<>();
             if (cols != null) {
                 for (int c = 0; c < cols.length(); c++) {
                     JSONObject col = cols.optJSONObject(c);
-                    if (col == null || "empleado_select".equals(col.optString("tipo", ""))) continue;
-                    colsVis.add(col);
-                    sb.append("<th>").append(esc(col.optString("etiqueta", ""))).append("</th>");
+                    sb.append("<th>").append(esc(col != null ? col.optString("etiqueta", "") : "")).append("</th>");
                 }
             }
             if (conFirma) sb.append("<th>Firma</th>");
             sb.append("</tr></thead><tbody>");
 
             if (filas == null || filas.length() == 0) {
-                int span = 1 + colsVis.size() + (conFirma ? 1 : 0);
+                int span = 1 + (cols != null ? cols.length() : 0) + (conFirma ? 1 : 0);
                 sb.append("<tr><td colspan='").append(span).append("' style='text-align:center;' class='small'>Sin registros</td></tr>");
             } else {
                 for (int r = 0; r < filas.length(); r++) {
                     JSONObject f = filas.optJSONObject(r);
                     JSONObject df = f != null && f.optJSONObject("datos") != null ? f.optJSONObject("datos") : new JSONObject();
                     sb.append("<tr><td>").append(r + 1).append("</td>");
-                    for (JSONObject col : colsVis) {
-                        String ck = col.optString("clave", "");
-                        sb.append("<td>").append(esc(df.optString(ck, ""))).append("</td>");
+                    if (cols != null) {
+                        for (int c = 0; c < cols.length(); c++) {
+                            JSONObject col = cols.optJSONObject(c);
+                            String ck = col != null ? col.optString("clave", "") : "";
+                            sb.append("<td>").append(esc(df.optString(ck, ""))).append("</td>");
+                        }
                     }
                     if (conFirma) {
                         String firma = f != null ? f.optString("firma", "") : "";

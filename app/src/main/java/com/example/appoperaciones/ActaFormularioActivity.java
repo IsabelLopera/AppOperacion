@@ -110,11 +110,8 @@ public class ActaFormularioActivity extends AppCompatActivity {
         int idfila = 0;
         Integer idempleado = null;
         String firmaData = "";
-        String originalEstado = "";
         View rootView;
         TextView tvEmpleadoBtn;
-        LinearLayout fechaCambioWrap;
-        TextView tvFechaCambio;
         ImageView ivFirmaPreview;
         TextView tvSinFirma;
         final Map<String, View> colWidgets = new HashMap<>();
@@ -642,46 +639,6 @@ public class ActaFormularioActivity extends AppCompatActivity {
                     setSpinnerSelection(sp, val);
                     box.addView(sp, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
                     holder.colWidgets.put(colClave, sp);
-
-                    if ("cumplimiento".equals(colClave) && holder.idfila > 0) {
-                        holder.originalEstado = !val.isEmpty() ? val : (!listOps.isEmpty() ? listOps.get(0) : "");
-                        LinearLayout fWrap = new LinearLayout(this);
-                        fWrap.setOrientation(LinearLayout.VERTICAL);
-                        fWrap.setVisibility(View.GONE);
-                        addLabel(fWrap, "Fecha/hora del cambio (opcional, por defecto ahora)");
-                        TextView tvFc = addPickerBox(fWrap, "");
-                        tvFc.setOnClickListener(v -> {
-                            String cur = tvFc.getText().toString().trim();
-                            String curDate = cur.length() >= 10 ? cur.substring(0, 10) : "";
-                            String curTime = cur.length() >= 16 ? cur.substring(11, 16) : "";
-                            ActasUiHelper.showDatePicker(this, curDate, pickedDate ->
-                                ActasUiHelper.showTimePicker(this, curTime, pickedTime ->
-                                    tvFc.setText(pickedDate + " " + pickedTime)));
-                        });
-                        holder.fechaCambioWrap = fWrap;
-                        holder.tvFechaCambio = tvFc;
-                        box.addView(fWrap);
-
-                        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                            private boolean initDone = false;
-                            @Override
-                            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                                if (!initDone) { initDone = true; return; }
-                                String nuevo = String.valueOf(sp.getSelectedItem());
-                                if (!nuevo.equals(holder.originalEstado)) {
-                                    if (tvFc.getText().toString().trim().isEmpty()) {
-                                        tvFc.setText(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()));
-                                    }
-                                    fWrap.setVisibility(View.VISIBLE);
-                                } else {
-                                    fWrap.setVisibility(View.GONE);
-                                    tvFc.setText("");
-                                }
-                            }
-                            @Override
-                            public void onNothingSelected(AdapterView<?> parent) {}
-                        });
-                    }
                 } else if ("date".equals(colTipo)) {
                     TextView tvDate = addPickerBox(box, val);
                     tvDate.setHint("yyyy-MM-dd");
@@ -930,10 +887,6 @@ public class ActaFormularioActivity extends AppCompatActivity {
                             tieneContenido = true;
                         }
                     }
-                    if (row.fechaCambioWrap != null && row.fechaCambioWrap.getVisibility() == View.VISIBLE && row.tvFechaCambio != null) {
-                        String fc = row.tvFechaCambio.getText().toString().trim();
-                        if (!fc.isEmpty()) df.put("fecha_cambio_estado", fc);
-                    }
 
                     if (tieneContenido) {
                         JSONObject rowObj = new JSONObject();
@@ -999,9 +952,6 @@ public class ActaFormularioActivity extends AppCompatActivity {
             payload.put("asunto", asunto);
             payload.put("estado", spEstado.getSelectedItem() != null ? spEstado.getSelectedItem().toString() : "En Seguimiento");
             payload.put("origen", "AppOperaciones");
-            if (selectedQuienNombre != null && !selectedQuienNombre.trim().isEmpty()) {
-                payload.put("usuario_cambio", selectedQuienNombre.trim());
-            }
             payload.put("datos", datos);
             payload.put("tablas", tablasJson);
             payload.put("firmas", firmasArr);

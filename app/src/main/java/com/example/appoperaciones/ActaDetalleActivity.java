@@ -340,10 +340,32 @@ public class ActaDetalleActivity extends AppCompatActivity {
                 if (cols != null) {
                     for (int c = 0; c < cols.length(); c++) {
                         JSONObject col = cols.optJSONObject(c);
-                        if (col == null) continue;
-                        String val = df.optString(col.optString("clave", ""), "");
+                        if (col == null || "empleado_select".equals(col.optString("tipo", ""))) continue;
+                        String ck = col.optString("clave", "");
+                        String val = df.optString(ck, "");
                         addFieldRow(rowBox, col.optString("etiqueta", ""), val.isEmpty() ? "-" : val);
                     }
+                }
+
+                JSONArray histCumpl = df.optJSONArray("historial_cumplimiento");
+                if (histCumpl != null && histCumpl.length() > 0) {
+                    StringBuilder histSb = new StringBuilder();
+                    for (int h = 0; h < histCumpl.length(); h++) {
+                        JSONObject ho = histCumpl.optJSONObject(h);
+                        if (ho == null) continue;
+                        if (h > 0) histSb.append("\n");
+                        histSb.append("• ").append(ho.optString("estado", ""))
+                              .append(" (").append(ho.optString("fecha", "")).append(")");
+                        if (!ho.optString("usuario", "").isEmpty()) {
+                            histSb.append(" · ").append(ho.optString("usuario"));
+                        }
+                    }
+                    TextView tvHist = new TextView(this);
+                    tvHist.setText("Historial de estados:\n" + histSb);
+                    tvHist.setTextSize(11.5f);
+                    tvHist.setTextColor(0xFF475569);
+                    tvHist.setPadding(0, dp(4), 0, dp(2));
+                    rowBox.addView(tvHist);
                 }
 
                 if (conFirma) {

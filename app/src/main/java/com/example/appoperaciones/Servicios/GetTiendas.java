@@ -25,7 +25,7 @@ public class GetTiendas extends AsyncTask<String, Void, String>  {
     @Override
     protected String doInBackground(String... parametros) {
         String result = "";
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/GetTiendas";
+        String connstr = ApiConfig.url("GetTiendas");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

@@ -53,7 +53,7 @@ public class ObtenerEstadisticasPlataformas extends AsyncTask<String, Void, Stri
         String result = "";
         String fechainicial  =strings[0];
         String fechafinal  =strings[1];
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerEstadisticasPlataformas";
+        String connstr = ApiConfig.url("ObtenerEstadisticasPlataformas");
         HttpURLConnection http = null;
 
         try {

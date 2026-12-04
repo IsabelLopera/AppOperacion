@@ -49,7 +49,7 @@ public class InsertarEncabezadoEncuestaTiendasAPP extends AsyncTask<String, Void
         String medidasCorrectivas = strings.length > 5 ? strings[5] : "";
         String firma = strings.length > 6 ? strings[6] : "";
         String firmaInspector = strings.length > 7 ? strings[7] : "";
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/InsertarEncabezadoEncuestaTiendasAPP";
+        String connstr = ApiConfig.url("InsertarEncabezadoEncuestaTiendasAPP");
         HttpURLConnection http = null;
 
         try {

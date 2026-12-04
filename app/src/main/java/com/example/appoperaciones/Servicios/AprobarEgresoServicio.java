@@ -29,7 +29,7 @@ public class AprobarEgresoServicio  extends AsyncTask<String, Void, String>  {
         String result = "";
         String idegreso  =parametros[0];
         String idtienda  =parametros[1];
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/AprobarEgresoServicio";
+        String connstr = ApiConfig.url("AprobarEgresoServicio");
         HttpURLConnection http = null;
 
         try {

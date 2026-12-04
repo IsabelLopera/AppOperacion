@@ -29,7 +29,7 @@ public class CRUDTiempoPedido extends AsyncTask<String, Void, String> {
     @Override
     protected String doInBackground(String... parametros) {
         String result = "";
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/CRUDTiempoPedido";
+        String connstr = ApiConfig.url("CRUDTiempoPedido");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

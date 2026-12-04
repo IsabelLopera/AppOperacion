@@ -39,7 +39,7 @@ public class GenerarReporteOperacionVenta extends AsyncTask<String, Void, String
     @Override
     protected String doInBackground(String... parametros) {
         String result = "";
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/GenerarReporteOperacionVenta";
+        String connstr = ApiConfig.url("GenerarReporteOperacionVenta");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

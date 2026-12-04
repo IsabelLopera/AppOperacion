@@ -52,7 +52,7 @@ public class ObtenerResultadoEncuestaOperacionDet extends AsyncTask<String, Void
     protected String doInBackground(String... parametros) {
         String result = "";
         String idempleadoencuesta  =parametros[0];
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerResultadoEncuestaOperacionDet";
+        String connstr = ApiConfig.url("ObtenerResultadoEncuestaOperacionDet");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

@@ -23,7 +23,7 @@ public class ObtenerHorariosAdministradoresDia  extends AsyncTask<String, Void, 
     @Override
     protected String doInBackground(String... parametros) {
         String result = "";
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerHorariosAdministradoresDia";
+        String connstr = ApiConfig.url("ObtenerHorariosAdministradoresDia");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

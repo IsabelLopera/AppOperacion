@@ -30,7 +30,7 @@ public class ConsultarBloqueosTienda  extends AsyncTask<String, Void, String> {
         String result = "";
         String fecha  =parametros[0];
         String idtienda  =parametros[1];
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/ConsultarBloqueosTienda";
+        String connstr = ApiConfig.url("ConsultarBloqueosTienda");
         HttpURLConnection http = null;
 
         try {

@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 
 public class MonitoreoService {
 
-    private static final String MONITOREO_URL = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerMonitoreoEstadoPedido";
+    private static final String MONITOREO_URL = ApiConfig.url("ObtenerMonitoreoEstadoPedido");
     private static final ExecutorService executor = Executors.newCachedThreadPool();
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Gson gson = new Gson();

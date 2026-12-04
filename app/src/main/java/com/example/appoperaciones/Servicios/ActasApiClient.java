@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
  */
 public class ActasApiClient {
 
-    private static final String BASE_URL = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana";
+    private static final String BASE_URL = ApiConfig.BASE_URL;
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 15000;
 

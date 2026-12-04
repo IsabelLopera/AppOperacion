@@ -55,7 +55,7 @@ public class ObtenerEstadisticasPromocionAPP extends AsyncTask<String, Void, Str
             String idtienda  =strings[2];
             String consoltienda  =strings[3];
             String consolfecha  =strings[4];
-            String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerEstadisticasPromocionAPP";
+            String connstr = ApiConfig.url("ObtenerEstadisticasPromocionAPP");
             HttpURLConnection http = null;
 
             try {

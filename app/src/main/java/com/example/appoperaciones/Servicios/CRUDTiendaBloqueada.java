@@ -34,7 +34,7 @@ public class CRUDTiendaBloqueada extends AsyncTask<String, Void, String> {
         String desbloqueoen  =parametros.length > 4 ? parametros[4] : "";
         String canales = (parametros.length > 5 && parametros[5] != null && !parametros[5].trim().isEmpty()) ? parametros[5] : "TODOS";
 
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/CRUDTiendaBloqueada";
+        String connstr = ApiConfig.url("CRUDTiendaBloqueada");
         HttpURLConnection http = null;
 
         try {

@@ -27,7 +27,7 @@ public class AprobarBloqueoTienda  extends AsyncTask<String, Void, String> {
     protected String doInBackground(String... parametros) {
         String result = "";
         String idlogbloqueo  =parametros[0];
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/AprobarBloqueoTienda";
+        String connstr = ApiConfig.url("AprobarBloqueoTienda");
         HttpURLConnection http = null;
 
         try {

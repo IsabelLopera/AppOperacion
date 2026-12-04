@@ -3,6 +3,14 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def localApiUrl = localProps.getProperty("LOCAL_API_URL", "http://10.0.2.2:8188/ProyectoPizzaAmericana")
+        .replaceAll("/+\$", "")
+
 android {
     namespace 'com.example.appoperaciones'
     compileSdkVersion 34
@@ -18,6 +26,29 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions "env"
+    productFlavors {
+        produccion {
+            dimension "env"
+            isDefault = true
+            buildConfigField "String", "BASE_URL", '"https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana"'
+            buildConfigField "boolean", "IS_LOCAL", "false"
+        }
+        local {
+            dimension "env"
+            versionNameSuffix "-local"
+            buildConfigField "String", "BASE_URL", "\"${localApiUrl}\""
+            buildConfigField "boolean", "IS_LOCAL", "true"
+        }
+    }
+
+    variantFilter { variant ->
+        def names = variant.flavors*.name
+        if (variant.buildType.name == "release" && names.contains("local")) {
+            setIgnore(true)
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -30,6 +61,7 @@ android {
     }
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 }
 

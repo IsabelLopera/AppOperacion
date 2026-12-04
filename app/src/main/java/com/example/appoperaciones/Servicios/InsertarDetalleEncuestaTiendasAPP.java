@@ -76,7 +76,7 @@ public class InsertarDetalleEncuestaTiendasAPP extends AsyncTask<String, Void, S
         String lista = strings[0];
 
 
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/InsertarDetalleEncuestaTiendasAPP";
+        String connstr = ApiConfig.url("InsertarDetalleEncuestaTiendasAPP");
         HttpURLConnection http = null;
 
         try {

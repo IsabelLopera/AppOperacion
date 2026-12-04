@@ -41,7 +41,7 @@ public class ObtenerEmpleadosTiendaAPP extends AsyncTask<String, Void, String> {
     protected String doInBackground(String... params) {
         String result = "";
         String idtienda = params.length > 0 ? params[0] : "";
-        String connstr = "https://tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerEmpleadosTiendaAPP";
+        String connstr = ApiConfig.url("ObtenerEmpleadosTiendaAPP");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

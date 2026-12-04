@@ -28,6 +28,7 @@ import com.example.appoperaciones.Fragmentos.MonitoreoFragment;
 import com.example.appoperaciones.Fragmentos.OperacionVentasFragment;
 import com.example.appoperaciones.Fragmentos.ReporteGeneralFragment;
 import com.example.appoperaciones.Fragmentos.ResultEncuestaFragment;
+import com.example.appoperaciones.Servicios.ApiConfig;
 import com.example.appoperaciones.Servicios.GenerarReporteOperacion;
 import com.example.appoperaciones.Servicios.GenerarReporteOperacionVenta;
 import com.example.appoperaciones.Servicios.ObtenerEncuestaTiendasAPP;
@@ -108,6 +109,9 @@ public class ReportesOperacionActivity extends AppCompatActivity {
         editor = sharedPref.edit();
 
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (ApiConfig.IS_LOCAL && getSupportActionBar() != null) {
+            getSupportActionBar().setSubtitle("LOCAL: " + ApiConfig.BASE_URL);
+        }
         navigationView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() {
             @Override
             public boolean onNavigationItemSelected(@NotNull MenuItem item) {

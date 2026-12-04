@@ -55,7 +55,7 @@ public class ConsultarEstadosPedidoTienda  extends AsyncTask<String, Void, Strin
     protected String doInBackground(String... parametros){
         String result = "";
         String idtienda = parametros[0];
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/ConsultarEstadosPedidoTienda";
+        String connstr = ApiConfig.url("ConsultarEstadosPedidoTienda");
 
         try {
             URL url = new URL(connstr);

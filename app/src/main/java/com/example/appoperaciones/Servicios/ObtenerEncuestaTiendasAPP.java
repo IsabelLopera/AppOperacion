@@ -52,7 +52,7 @@ public class ObtenerEncuestaTiendasAPP extends AsyncTask<String, Void, String> {
         String result = "";
         String idencuesta  =parametros[0];
         String documento  =parametros[1];
-        String connstr = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana/ObtenerEncuestaTiendasAPP";
+        String connstr = ApiConfig.url("ObtenerEncuestaTiendasAPP");
         HttpURLConnection http = null;
         try {
             URL url = new URL(connstr);

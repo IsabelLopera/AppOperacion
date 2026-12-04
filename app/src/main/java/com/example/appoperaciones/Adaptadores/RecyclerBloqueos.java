@@ -116,40 +116,47 @@ public class RecyclerBloqueos extends  RecyclerView.Adapter<RecyclerBloqueos.Vie
                 .setMessage("¿Desea realizar la aprobacion del bloqueo #" + idlogbloqueo + "?")
                 .setPositiveButton("Aceptar",
                         (dialog, which) -> {
-                            try {
-                                String resp = new AprobarBloqueoTienda(context).execute(String.valueOf(idlogbloqueo)).get();
-                                if(isJSONObjectValid(resp)){
-                                    JSONObject respuesta = new JSONObject(resp);
-                                    String json = respuesta.getString("resultado");
-                                    if(json.equals("true")){
-                                        Toast.makeText(context,"Aprobacion Exitosa",Toast.LENGTH_LONG).show();
-                                        String resp2 = new ConsultarBloqueosTienda(context).execute(fecha, String.valueOf(idtienda)).get();
-                                        if(isJSONArrayValid(resp2)){
-                                            JSONArray jsonArray =  new JSONArray(resp2);
-                                            ArrayList<JSONObject> nueva_lista= new ArrayList<>();
-                                            for(int i=0;jsonArray.length()> i;i++){
-                                                nueva_lista.add(jsonArray.getJSONObject(i));
-                                            }
-                                            lista = nueva_lista;
-                                            notifyDataSetChanged();
-
+                            final android.content.Context appCtx = context.getApplicationContext();
+                            final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                            android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                                try {
+                                    final String resp = new AprobarBloqueoTienda(appCtx)
+                                            .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, String.valueOf(idlogbloqueo))
+                                            .get();
+                                    if (isJSONObjectValid(resp)) {
+                                        JSONObject respuesta = new JSONObject(resp);
+                                        if ("true".equals(respuesta.optString("resultado"))) {
+                                            final String resp2 = new ConsultarBloqueosTienda(appCtx)
+                                                    .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, fecha, String.valueOf(idtienda))
+                                                    .get();
+                                            mainHandler.post(() -> {
+                                                Toast.makeText(context, "Aprobacion Exitosa", Toast.LENGTH_LONG).show();
+                                                if (isJSONArrayValid(resp2)) {
+                                                    try {
+                                                        JSONArray jsonArray = new JSONArray(resp2);
+                                                        ArrayList<JSONObject> nueva_lista = new ArrayList<>();
+                                                        for (int i = 0; i < jsonArray.length(); i++) {
+                                                            nueva_lista.add(jsonArray.getJSONObject(i));
+                                                        }
+                                                        lista = nueva_lista;
+                                                        notifyDataSetChanged();
+                                                    } catch (JSONException e) {
+                                                        Toast.makeText(context, "Error en el servicio al recargar la lista", Toast.LENGTH_LONG).show();
+                                                    }
+                                                } else {
+                                                    Toast.makeText(context, "Error en el servicio al recargar la lista", Toast.LENGTH_LONG).show();
+                                                }
+                                            });
                                         } else {
-                                            Toast.makeText(context,"Error en el servicio al recargar la lista",Toast.LENGTH_LONG).show();
+                                            mainHandler.post(() -> Toast.makeText(context, "No se puedo realizar la accion.", Toast.LENGTH_LONG).show());
                                         }
-                                    }else{
-
-                                        Toast.makeText(context,"No se puedo realizar la accion.",Toast.LENGTH_LONG).show();
+                                    } else {
+                                        mainHandler.post(() -> Toast.makeText(context, "Error en el servicio", Toast.LENGTH_LONG).show());
                                     }
-                                }else{
-
-                                    Toast.makeText(context,"Error en el servicio",Toast.LENGTH_LONG).show();
+                                } catch (Exception e) {
+                                    mainHandler.post(() -> Toast.makeText(context, "Error con el servicio", Toast.LENGTH_LONG).show());
                                 }
-
-                            } catch (JSONException |ExecutionException|InterruptedException e ) {
-
-                                Toast.makeText(context,"Error con el servicio",Toast.LENGTH_LONG).show();
-                            }
-
+                            });
                         })
                 .setNegativeButton("Cancelar", null);
 

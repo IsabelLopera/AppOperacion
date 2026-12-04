@@ -90,47 +90,29 @@ public class EstadoPedidoTFragment extends Fragment {
     }
 
     private void cargarDatosAsync(RecyclerTiendasAdapter adapter) {
-        new Thread(() -> {
+        final android.content.Context appCtx = getContext() != null ? getContext().getApplicationContext() : null;
+        if (appCtx == null) return;
+        android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
             try {
-                String resp = new CRUDTiempoPedido(getContext()).execute().get();
+                String resp = new CRUDTiempoPedido(appCtx)
+                        .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR).get();
                 if (getActivity() != null) {
                     getActivity().runOnUiThread(() -> {
+                        if (!isAdded()) return;
                         if (isJSONArrayValid(resp)) {
                             ArrayList<JsonObject> datos = new Gson().fromJson(resp, type);
                             if (datos != null) {
                                 adapter.actualizarLista(datos);
                             }
-                        } else {
-                            if (getContext() != null) {
-                                Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
-                            }
+                        } else if (getContext() != null) {
+                            Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
                         }
                     });
                 }
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        }).start();
-    }
-
-
-    public ArrayList<JsonObject> MostrarDatos(){
-        ArrayList<JsonObject> lista = new ArrayList<>();
-        try {
-            String resp =new CRUDTiempoPedido(getContext()).execute().get();
-
-            if(isJSONArrayValid(resp)){
-                lista = new Gson().fromJson(resp,type );
-            } else {
-                Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-            }
-
-        } catch (ExecutionException e) {
-            e.printStackTrace();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-        return  lista;
+        });
     }
 
     private boolean isJSONArrayValid(String jsonArrayString) {

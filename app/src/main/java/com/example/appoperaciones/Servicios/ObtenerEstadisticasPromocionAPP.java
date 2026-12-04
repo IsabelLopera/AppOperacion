@@ -49,56 +49,20 @@ public class ObtenerEstadisticasPromocionAPP extends AsyncTask<String, Void, Str
 
         @Override
         protected String doInBackground(String... strings) {
-            String result = "";
-            String fechainicial  =strings[0];
-            String fechafinal  =strings[1];
-            String idtienda  =strings[2];
-            String consoltienda  =strings[3];
-            String consolfecha  =strings[4];
-            String connstr = ApiConfig.url("ObtenerEstadisticasPromocionAPP");
-            HttpURLConnection http = null;
-
+            String fechainicial = strings[0];
+            String fechafinal = strings[1];
+            String idtienda = strings[2];
+            String consoltienda = strings[3];
+            String consolfecha = strings[4];
             try {
-                URL url = new URL(connstr);
-                http = (HttpURLConnection) url.openConnection();
-                http.setRequestMethod("POST");
-                http.setDoInput(true);
-                http.setDoOutput(true);
-
-                OutputStream ops = http.getOutputStream();
-
-
-                BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(ops,"UTF-8"));
-                String data = URLEncoder.encode("fechainicial","UTF-8")+"="+fechainicial+"&"+URLEncoder.encode("fechafinal","UTF-8")+"="+URLEncoder.encode(fechafinal,"UTF-8")+"&"+URLEncoder.encode("idtienda","UTF-8")+"="+URLEncoder.encode(idtienda,"UTF-8")+"&"+URLEncoder.encode("consoltienda","UTF-8")+"="+URLEncoder.encode(consoltienda,"UTF-8")+"&"+URLEncoder.encode("consolfecha","UTF-8")+"="+URLEncoder.encode(consolfecha,"UTF-8");
-                writer.write(data);
-                writer.flush();
-                writer.close();
-                ops.close();
-
-
-                InputStream ips = http.getInputStream();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(ips,"ISO-8859-1"));
-                String line ="";
-                while ((line = reader.readLine()) != null)
-                {
-                    result += line;
-                }
-
-                reader.close();
-                ips.close();
-                http.disconnect();
-
-            } catch (MalformedURLException e) {
-                result = "Error de URL Mal formada";
-            } catch (IOException e) {
-                result = "Error: "+e.toString();
-            }catch (Exception e){
-                result = "Error: "+e.toString();
-            }finally {
-                if (http != null) http.disconnect();
-
-
+                String data = URLEncoder.encode("fechainicial", "UTF-8") + "=" + URLEncoder.encode(fechainicial, "UTF-8")
+                        + "&" + URLEncoder.encode("fechafinal", "UTF-8") + "=" + URLEncoder.encode(fechafinal, "UTF-8")
+                        + "&" + URLEncoder.encode("idtienda", "UTF-8") + "=" + URLEncoder.encode(idtienda, "UTF-8")
+                        + "&" + URLEncoder.encode("consoltienda", "UTF-8") + "=" + URLEncoder.encode(consoltienda, "UTF-8")
+                        + "&" + URLEncoder.encode("consolfecha", "UTF-8") + "=" + URLEncoder.encode(consolfecha, "UTF-8");
+                return ServiceHttpHelper.postForm("ObtenerEstadisticasPromocionAPP", data, "ISO-8859-1", "Error: ");
+            } catch (Exception e) {
+                return "Error: " + e.getMessage();
             }
-            return result;
         }
 }

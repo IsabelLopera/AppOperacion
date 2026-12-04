@@ -210,7 +210,7 @@ public class RecyclerResultadoEncuesta  extends  RecyclerView.Adapter<RecyclerRe
                                         }
                                     }
                                 });
-                                operacionDet.execute(String.valueOf(idempeladoencuesta));
+                                operacionDet.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, String.valueOf(idempeladoencuesta));
                             }catch (Exception e ) {
                                 System.out.println(e);
                             }

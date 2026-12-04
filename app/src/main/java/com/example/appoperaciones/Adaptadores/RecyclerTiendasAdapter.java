@@ -144,7 +144,7 @@ public class RecyclerTiendasAdapter extends RecyclerView.Adapter<RecyclerTiendas
                     }
                 }
             });
-            service.execute(idtienda);
+            service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idtienda);
 
         } catch (Exception e) {
             Toast.makeText(context,"Error: "+e.getMessage(),Toast.LENGTH_LONG).show();

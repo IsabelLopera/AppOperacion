@@ -196,47 +196,57 @@ public class BloqueoTiendaFragment extends Fragment {
                     builder.setPositiveButton("Aceptar", new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialogInterface, int i) {
+                            final android.content.Context appCtx = getContext() != null ? getContext().getApplicationContext() : null;
+                            if (appCtx == null) return;
+                            Tienda item = (Tienda) spinner_tiendas.getSelectedItem();
+                            final int idTiendaSel = item.getId();
+                            final String nombreTienda = item.getNombre();
+                            final String motivoSel = spinner_motivo.getSelectedItem().toString();
+                            final String obsTexto = observacion.getText().toString();
+                            final String eventoSel = value_evento;
+                            final String idoperacion = eventoSel.equals("Bloquear") ? "1" : "3";
+                            final String canalesParam = eventoSel.equals("Bloquear") ? obtenerCanalesSeleccionados() : "TODOS";
+                            final String desbloqueoVal = value_Desbloqueo;
 
-                            try {
-                                Tienda item = (Tienda )spinner_tiendas.getSelectedItem();
-                                value_idtienda = item.getId();
-                                String nombre_tienda = item.getNombre();
-                                value_motivo = spinner_motivo.getSelectedItem().toString();
-                                value_Observacion = observacion.getText().toString();
-                                String idoperacion = "";
-                                if (value_evento.equals("Bloquear")) {
-
-                                    idoperacion = "1";
-                                }else{
-                                    idoperacion = "3";
-                                }
-
-                                String canalesParam = value_evento.equals("Bloquear") ? obtenerCanalesSeleccionados() : "TODOS";
-                                String  resp = new CRUDTiendaBloqueada(getContext()).execute(idoperacion,String.valueOf(value_idtienda),value_Observacion,value_motivo,value_Desbloqueo,canalesParam).get();
-                                if(isJSONArrayValid(resp)){
-                                    String json = new JSONArray(resp).getJSONObject(0).getString("resultado");
-
-                                    if(json.equals("exitoso")){
-                                        Toast.makeText(getContext(),"Cambio exitoso en tienda "+nombre_tienda,Toast.LENGTH_LONG).show();
-                                    }else{
-                                        Toast.makeText(getContext(),"Problemas al realizar el cambio."+resp,Toast.LENGTH_LONG).show();
+                            android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                                try {
+                                    final String resp = new CRUDTiendaBloqueada(appCtx)
+                                            .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR,
+                                                    idoperacion, String.valueOf(idTiendaSel), obsTexto, motivoSel, desbloqueoVal, canalesParam)
+                                            .get();
+                                    if (getActivity() != null) {
+                                        getActivity().runOnUiThread(() -> {
+                                            if (!isAdded() || getContext() == null) return;
+                                            try {
+                                                if (isJSONArrayValid(resp)) {
+                                                    String json = new JSONArray(resp).getJSONObject(0).getString("resultado");
+                                                    if (json.equals("exitoso")) {
+                                                        Toast.makeText(getContext(), "Cambio exitoso en tienda " + nombreTienda, Toast.LENGTH_LONG).show();
+                                                    } else {
+                                                        Toast.makeText(getContext(), "Problemas al realizar el cambio." + resp, Toast.LENGTH_LONG).show();
+                                                    }
+                                                } else {
+                                                    Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                                }
+                                            } catch (JSONException e) {
+                                                Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                            }
+                                            observacion.setText("");
+                                            spinner_motivo.setSelection(0);
+                                            chkCanalTodos.setChecked(true);
+                                            MostrarDatos(eventoSel);
+                                        });
                                     }
-                                } else {
-                                    Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
+                                } catch (Exception e) {
+                                    if (getActivity() != null) {
+                                        getActivity().runOnUiThread(() -> {
+                                            if (isAdded() && getContext() != null) {
+                                                Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                            }
+                                        });
+                                    }
                                 }
-
-                                observacion.setText("");
-                                spinner_motivo.setSelection(0);
-                                chkCanalTodos.setChecked(true);
-                                MostrarDatos(value_evento);
-                            } catch (ExecutionException e) {
-                                e.printStackTrace();
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                            } catch (JSONException e) {
-                                Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-                            }
-
+                            });
                         }
                     });
                     builder.setNegativeButton("Cancelar",null);
@@ -296,11 +306,15 @@ public class BloqueoTiendaFragment extends Fragment {
         dataAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner_tiendas.setAdapter(dataAdapter);
 
-        new Thread(() -> {
+        final android.content.Context appCtx = getContext() != null ? getContext().getApplicationContext() : null;
+        if (appCtx == null) return lista;
+        android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
             try {
-                String resp = new CRUDTiempoPedido(getContext()).execute().get();
+                String resp = new CRUDTiempoPedido(appCtx)
+                        .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR).get();
                 if (getActivity() != null) {
                     getActivity().runOnUiThread(() -> {
+                        if (!isAdded()) return;
                         if(isJSONArrayValid(resp)){
                             try {
                                 JSONArray lista_obtenida = new JSONArray(resp);
@@ -332,7 +346,7 @@ public class BloqueoTiendaFragment extends Fragment {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        }).start();
+        });
 
         return lista;
     }

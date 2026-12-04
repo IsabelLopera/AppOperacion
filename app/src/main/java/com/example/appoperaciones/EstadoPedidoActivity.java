@@ -102,7 +102,7 @@ public class EstadoPedidoActivity extends AppCompatActivity {
                     }
                 }
             });
-            service.execute(idtienda);
+            service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idtienda);
 
         } catch (Exception e) {
             Toast.makeText(getApplicationContext(),"Error: "+e.getMessage(),Toast.LENGTH_LONG).show();

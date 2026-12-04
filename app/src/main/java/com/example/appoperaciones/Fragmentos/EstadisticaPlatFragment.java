@@ -243,7 +243,7 @@ public class EstadisticaPlatFragment extends Fragment {
             }
         });
 
-        service.execute(fecha_incial,fecha_final);
+        service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, fecha_incial, fecha_final);
     }
 
 }

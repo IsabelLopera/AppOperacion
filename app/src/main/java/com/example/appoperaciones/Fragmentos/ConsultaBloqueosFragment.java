@@ -126,45 +126,58 @@ public class ConsultaBloqueosFragment extends Fragment {
         consultar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-
-                try {
-                    String value_fecha= fecha.getText().toString();
-                    Tienda item = (Tienda )spinner_tiendas.getSelectedItem();
-                    int idtienda = item.getId();
-                    if(!spinner_tiendas.getSelectedItem().toString().equals("Seleccionar")){
-                        String resp = new ConsultarBloqueosTienda(getContext()).execute(value_fecha, String.valueOf(idtienda)).get();
-                        if(isJSONArrayValid(resp)){
-                            JSONArray jsonArray =  new JSONArray(resp);
-                            ArrayList<JSONObject> nueva_lista= new ArrayList<>();
-                            for(int i=0;jsonArray.length()> i;i++){
-                                nueva_lista.add(jsonArray.getJSONObject(i));
-                            }
-
-                            if(nueva_lista.size() > 0){
-                                RecyclerBloqueos recyclerBloqueos= new RecyclerBloqueos(nueva_lista,getContext(),idtienda,value_fecha);
-                                recyclerView.setAdapter(recyclerBloqueos);
-                            }else{
-                                Toast.makeText(getContext(),"No se encontraron datos",Toast.LENGTH_LONG).show();
-                            }
-
-
-                        } else {
-                            Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-                        }
-                    }else{
-                        Toast.makeText(getContext(),"Debes seleccionar alguna de las opciones",Toast.LENGTH_LONG).show();
-                    }
-
-
-                } catch (ExecutionException e) {
-                    e.printStackTrace();
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                } catch (JSONException e) {
-                    e.printStackTrace();
+                final String valueFecha = fecha.getText().toString();
+                Tienda item = (Tienda) spinner_tiendas.getSelectedItem();
+                if (item == null || item.toString().equals("Seleccionar")) {
+                    Toast.makeText(getContext(), "Debes seleccionar alguna de las opciones", Toast.LENGTH_LONG).show();
+                    return;
                 }
+                final int idtienda = item.getId();
+                final android.content.Context appCtx = getContext() != null ? getContext().getApplicationContext() : null;
+                if (appCtx == null) return;
 
-
+                consultar.setEnabled(false);
+                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                    try {
+                        final String resp = new ConsultarBloqueosTienda(appCtx)
+                                .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, valueFecha, String.valueOf(idtienda))
+                                .get();
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                consultar.setEnabled(true);
+                                if (!isAdded() || getContext() == null) return;
+                                try {
+                                    if (isJSONArrayValid(resp)) {
+                                        JSONArray jsonArray = new JSONArray(resp);
+                                        ArrayList<JSONObject> nuevaLista = new ArrayList<>();
+                                        for (int i = 0; i < jsonArray.length(); i++) {
+                                            nuevaLista.add(jsonArray.getJSONObject(i));
+                                        }
+                                        if (!nuevaLista.isEmpty()) {
+                                            RecyclerBloqueos recyclerBloqueos = new RecyclerBloqueos(nuevaLista, getContext(), idtienda, valueFecha);
+                                            recyclerView.setAdapter(recyclerBloqueos);
+                                        } else {
+                                            Toast.makeText(getContext(), "No se encontraron datos", Toast.LENGTH_LONG).show();
+                                        }
+                                    } else {
+                                        Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                    }
+                                } catch (JSONException e) {
+                                    Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        }
+                    } catch (Exception e) {
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                consultar.setEnabled(true);
+                                if (isAdded() && getContext() != null) {
+                                    Toast.makeText(getContext(), "Error en el servicio", Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        }
+                    }
+                });
             }
         });
         // Inflate the layout for this fragment
@@ -172,34 +185,8 @@ public class ConsultaBloqueosFragment extends Fragment {
     }
 
     public ArrayList<Tienda> MostrarDatos(){
-        ArrayList<Tienda> lista = new ArrayList<>();
-
-        try {
-            lista.add(new Tienda(0,"Seleccionar"));
-            String resp =new CRUDTiempoPedido(getContext()).execute().get();
-            if(isJSONArrayValid(resp)){
-                JSONArray lista_obtenida = new JSONArray(resp);
-                for(int i = 0; lista_obtenida.length()> i; i++){
-                    JSONObject jsonObject = lista_obtenida.getJSONObject(i);
-                    lista.add(new Tienda(jsonObject.getInt("idtienda"),jsonObject.getString("tienda")));
-                }
-
-            } else {
-                Toast.makeText(getContext(),"Error en el servicio",Toast.LENGTH_LONG).show();
-            }
-
-            ArrayAdapter<Tienda> dataAdapter = new ArrayAdapter<Tienda>(getContext(),android.R.layout.simple_spinner_item,lista);
-            dataAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spinner_tiendas.setAdapter(dataAdapter);
-
-        } catch (ExecutionException e) {
-            e.printStackTrace();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-        return  lista;
+        com.example.appoperaciones.Clases.TiendasAsyncHelper.cargarTiendasEnSpinner(this, spinner_tiendas, "Seleccionar");
+        return new ArrayList<>();
     }
 
 

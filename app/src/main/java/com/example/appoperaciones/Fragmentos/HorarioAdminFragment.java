@@ -111,7 +111,8 @@ public class HorarioAdminFragment extends Fragment {
         try {
             android.content.Context ctx = getContext() != null ? getContext().getApplicationContext() : null;
             if (ctx == null) return lista;
-            String resp = new ObtenerHorariosAdministradoresDia(ctx).execute().get();
+            String resp = new ObtenerHorariosAdministradoresDia(ctx)
+                    .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR).get();
             if(isJSONArrayValid(resp)){
                 lista = new Gson().fromJson(resp, type);
             } else if (getActivity() != null) {

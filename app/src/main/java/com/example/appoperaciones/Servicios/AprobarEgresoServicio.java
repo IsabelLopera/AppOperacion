@@ -26,54 +26,14 @@ public class AprobarEgresoServicio  extends AsyncTask<String, Void, String>  {
 
     @Override
     protected String doInBackground(String... parametros) {
-        String result = "";
-        String idegreso  =parametros[0];
-        String idtienda  =parametros[1];
-        String connstr = ApiConfig.url("AprobarEgresoServicio");
-        HttpURLConnection http = null;
-
+        String idegreso = parametros[0];
+        String idtienda = parametros[1];
         try {
-            URL url = new URL(connstr);
-            http = (HttpURLConnection) url.openConnection();
-            http.setRequestMethod("POST");
-            http.setDoInput(true);
-            http.setDoOutput(true);
-
-            OutputStream ops = http.getOutputStream();
-
-
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(ops,"UTF-8"));
-            String data = URLEncoder.encode("idegreso","UTF-8")+"="+idegreso+"&"+URLEncoder.encode("idtienda","UTF-8")+"="+URLEncoder.encode(idtienda,"UTF-8");
-            writer.write(data);
-            writer.flush();
-            writer.close();
-            ops.close();
-
-
-
-            InputStream ips = http.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(ips,"ISO-8859-1"));
-            String line ="";
-            while ((line = reader.readLine()) != null)
-            {
-                result += line;
-            }
-            reader.close();
-            ips.close();
-            http.disconnect();
-            return result;
-
-        } catch (MalformedURLException e) {
-            result = "Error de URL Mal formada";
-        } catch (IOException e) {
-            result = "Error: "+e.toString();
-        }catch (Exception e){
-            result = "Error: "+e.toString();
-        }finally {
-            if (http != null) http.disconnect();
-
-
+            String data = URLEncoder.encode("idegreso", "UTF-8") + "=" + URLEncoder.encode(idegreso, "UTF-8")
+                    + "&" + URLEncoder.encode("idtienda", "UTF-8") + "=" + URLEncoder.encode(idtienda, "UTF-8");
+            return ServiceHttpHelper.postForm("AprobarEgresoServicio", data, "ISO-8859-1", "Error: ");
+        } catch (Exception e) {
+            return "Error: " + e.getMessage();
         }
-        return result;
     }
 }

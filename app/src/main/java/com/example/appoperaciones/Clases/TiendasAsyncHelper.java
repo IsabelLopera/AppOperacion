@@ -50,7 +50,8 @@ public class TiendasAsyncHelper {
         // 2. Actualizar en segundo plano sin bloquear UI
         executor.execute(() -> {
             try {
-                String resp = new CRUDTiempoPedido(appCtx).execute().get();
+                String resp = new CRUDTiempoPedido(appCtx)
+                        .executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR).get();
                 if (resp != null && resp.trim().startsWith("[")) {
                     ArrayList<Tienda> frescas = new ArrayList<>();
                     frescas.add(new Tienda(0, labelPrimero));

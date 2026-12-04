@@ -52,53 +52,13 @@ public class ConsultarEstadosPedidoTienda  extends AsyncTask<String, Void, Strin
     }
 
     @Override
-    protected String doInBackground(String... parametros){
-        String result = "";
+    protected String doInBackground(String... parametros) {
         String idtienda = parametros[0];
-        String connstr = ApiConfig.url("ConsultarEstadosPedidoTienda");
-
         try {
-            URL url = new URL(connstr);
-            HttpURLConnection http = (HttpURLConnection) url.openConnection();
-            http.setRequestMethod("POST");
-            http.setDoOutput(true);
-            http.setDoInput(true);
-
-            // Configurar la conexión HttpURLConnection
-            // ...
-            OutputStream ops = http.getOutputStream();
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(ops, "UTF-8"));
             String data = URLEncoder.encode("idtienda", "UTF-8") + "=" + URLEncoder.encode(idtienda, "UTF-8");
-            writer.write(data);
-            writer.flush();
-            writer.close();
-            ops.close();
-
-            // Realizar la solicitud y obtener la respuesta
-            int responseCode = http.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                InputStream ips = http.getInputStream();
-                BufferedReader reader = new BufferedReader(new InputStreamReader(ips, StandardCharsets.ISO_8859_1));
-                String line ="";
-                while ((line = reader.readLine()) != null)
-                {
-                    result += line;
-                }
-
-                reader.close();
-                ips.close();
-            } else {
-                result= "Error: No es posible la conexion con el servicio";
-                // ...
-            }
-
-            http.disconnect();
-        }catch (MalformedURLException e) {
-            result = "Error de URL Mal formada";
+            return ServiceHttpHelper.postForm("ConsultarEstadosPedidoTienda", data, "ISO-8859-1", "Error: ");
         } catch (Exception e) {
-            result = "Error: "+e.toString();
+            return "Error: " + e.getMessage();
         }
-        return result;
-
     }
 }

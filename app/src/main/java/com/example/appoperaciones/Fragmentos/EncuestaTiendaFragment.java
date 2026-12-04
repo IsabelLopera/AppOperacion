@@ -183,7 +183,7 @@ public class EncuestaTiendaFragment extends Fragment {
                 }
             }
         });
-        service.execute(idencuesta,documento);
+        service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idencuesta, documento);
 
     }
 
@@ -319,7 +319,7 @@ public class EncuestaTiendaFragment extends Fragment {
                 }
             }
         });
-        service.execute(idencuesta);
+        service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idencuesta);
 
     }
 

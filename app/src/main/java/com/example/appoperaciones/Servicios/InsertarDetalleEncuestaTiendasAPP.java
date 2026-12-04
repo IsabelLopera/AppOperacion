@@ -72,44 +72,7 @@ public class InsertarDetalleEncuestaTiendasAPP extends AsyncTask<String, Void, S
 
     @Override
     protected String doInBackground(String... strings) {
-        String result = "";
         String lista = strings[0];
-
-
-        String connstr = ApiConfig.url("InsertarDetalleEncuestaTiendasAPP");
-        HttpURLConnection http = null;
-
-        try {
-            URL url = new URL(connstr);
-            http = (HttpURLConnection) url.openConnection();
-            http.setRequestMethod("POST");
-            http.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            http.setDoInput(true);
-            http.setDoOutput(true);
-
-            // Enviar el JSON
-            OutputStream os = http.getOutputStream();
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(os, "UTF-8"));
-            writer.write(lista);
-            writer.flush();
-            writer.close();
-            os.close();
-
-            // Leer la respuesta
-            InputStream is = http.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(is, "UTF-8"));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                result += line;
-            }
-            reader.close();
-            is.close();
-
-        } catch (Exception e) {
-            result = "Error en servicio: " + e.toString();
-        } finally {
-            if (http != null) http.disconnect();
-        }
-        return result;
+        return ServiceHttpHelper.postJson("InsertarDetalleEncuestaTiendasAPP", lista, "Error en servicio: ");
     }
 }

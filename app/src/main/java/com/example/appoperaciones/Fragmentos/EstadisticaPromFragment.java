@@ -298,7 +298,7 @@ public class EstadisticaPromFragment extends Fragment {
              }
          });
 
-         service.execute(fecha_incial,fecha_final,String.valueOf(idtienda),String.valueOf(checkBoxTienda.isChecked()),String.valueOf(checkBoxFecha.isChecked()));
+         service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, fecha_incial, fecha_final, String.valueOf(idtienda), String.valueOf(checkBoxTienda.isChecked()), String.valueOf(checkBoxFecha.isChecked()));
 
 
      }

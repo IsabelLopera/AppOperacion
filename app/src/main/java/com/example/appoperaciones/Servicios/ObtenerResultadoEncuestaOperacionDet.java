@@ -50,49 +50,13 @@ public class ObtenerResultadoEncuestaOperacionDet extends AsyncTask<String, Void
 
     @Override
     protected String doInBackground(String... parametros) {
-        String result = "";
-        String idempleadoencuesta  =parametros[0];
-        String connstr = ApiConfig.url("ObtenerResultadoEncuestaOperacionDet");
-        HttpURLConnection http = null;
+        String idempleadoencuesta = parametros[0];
         try {
-            URL url = new URL(connstr);
-            http = (HttpURLConnection) url.openConnection();
-            http.setRequestMethod("POST");
-            http.setDoInput(true);
-            http.setDoOutput(true);
-
-            OutputStream ops = http.getOutputStream();
-
-
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(ops,"UTF-8"));
-            String data = URLEncoder.encode("idempleadoencuesta","UTF-8")+"="+URLEncoder.encode(idempleadoencuesta,"UTF-8");
-            writer.write(data);
-            writer.flush();
-            writer.close();
-            ops.close();
-            InputStream ips = http.getInputStream();
-
-            BufferedReader reader = new BufferedReader(new InputStreamReader(ips,"ISO-8859-1"));
-            String line ="";
-            while ((line = reader.readLine()) != null)
-            {
-                result += line;
-            }
-            reader.close();
-            ips.close();
-            http.disconnect();
-
-        } catch (MalformedURLException e) {
-            result = "Error en servicio: URL Mal formada";
-        } catch (IOException e) {
-            result = "Error en servicio: "+e.toString();
-        }catch (Exception e){
-            result = "Error en servicio: "+e.toString();
-        }finally {
-            if (http != null) http.disconnect();
+            String data = URLEncoder.encode("idempleadoencuesta", "UTF-8") + "=" + URLEncoder.encode(idempleadoencuesta, "UTF-8");
+            return ServiceHttpHelper.postForm("ObtenerResultadoEncuestaOperacionDet", data, "ISO-8859-1", "Error en servicio: ");
+        } catch (Exception e) {
+            return "Error en servicio: " + e.getMessage();
         }
-
-        return result;
     }
 
 }

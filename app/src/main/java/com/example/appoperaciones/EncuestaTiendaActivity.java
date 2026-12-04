@@ -658,7 +658,7 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
                         }
                     });
 
-                    service2.execute(ListElement.toString());
+                    service2.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, ListElement.toString());
 
                 } catch (JSONException e) {
                     if (dialog.isShowing()) dialog.dismiss();
@@ -679,7 +679,7 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
         String firmaBase64 = signatureView != null ? signatureView.getBase64Signature() : "";
         String firmaInspectorBase64 = signatureViewInspector != null ? signatureViewInspector.getBase64Signature() : "";
 
-        service.execute(idtienda, idempleado, idencuesta, nombreRecibe, cargoRecibe, medidasCorrectivas, firmaBase64, firmaInspectorBase64);
+        service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idtienda, idempleado, idencuesta, nombreRecibe, cargoRecibe, medidasCorrectivas, firmaBase64, firmaInspectorBase64);
     }
 
     private void mostrarDialogoError(String mensaje) {
@@ -729,7 +729,7 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
                 }
             }
         });
-        service.execute(tiendaId);
+        service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, tiendaId);
     }
 
     public interface AsyncTaskListener {

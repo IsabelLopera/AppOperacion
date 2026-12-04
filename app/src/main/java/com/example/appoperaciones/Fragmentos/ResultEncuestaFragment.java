@@ -276,7 +276,7 @@ public class ResultEncuestaFragment extends Fragment {
 
             }
         });
-        obtenerResultadoEncuesta.execute(idencuesta, String.valueOf(idtienda),fecha1.getText().toString(),fecha2.getText().toString());
+        obtenerResultadoEncuesta.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idencuesta, String.valueOf(idtienda), fecha1.getText().toString(), fecha2.getText().toString());
         }else{
             Toast.makeText(getContext(),"Debes seleccionar una de las opciones",Toast.LENGTH_LONG).show();
         }

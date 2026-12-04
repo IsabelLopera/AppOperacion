@@ -8,8 +8,10 @@ def localPropsFile = rootProject.file("local.properties")
 if (localPropsFile.exists()) {
     localPropsFile.withInputStream { localProps.load(it) }
 }
+def useLocalApi = localProps.getProperty("USE_LOCAL_API", "false").toBoolean()
 def localApiUrl = localProps.getProperty("LOCAL_API_URL", "http://10.0.2.2:8188/ProyectoPizzaAmericana")
         .replaceAll("/+\$", "")
+def prodApiUrl = "https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana"
 
 android {
     namespace 'com.example.appoperaciones'
@@ -26,31 +28,14 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    flavorDimensions "env"
-    productFlavors {
-        produccion {
-            dimension "env"
-            isDefault = true
-            buildConfigField "String", "BASE_URL", '"https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana"'
-            buildConfigField "boolean", "IS_LOCAL", "false"
-        }
-        local {
-            dimension "env"
-            versionNameSuffix "-local"
-            buildConfigField "String", "BASE_URL", "\"${localApiUrl}\""
-            buildConfigField "boolean", "IS_LOCAL", "true"
-        }
-    }
-
-    variantFilter { variant ->
-        def names = variant.flavors*.name
-        if (variant.buildType.name == "release" && names.contains("local")) {
-            setIgnore(true)
-        }
-    }
-
     buildTypes {
+        debug {
+            buildConfigField "String", "BASE_URL", "\"${useLocalApi ? localApiUrl : prodApiUrl}\""
+            buildConfigField "boolean", "IS_LOCAL", "${useLocalApi}"
+        }
         release {
+            buildConfigField "String", "BASE_URL", "\"${prodApiUrl}\""
+            buildConfigField "boolean", "IS_LOCAL", "false"
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

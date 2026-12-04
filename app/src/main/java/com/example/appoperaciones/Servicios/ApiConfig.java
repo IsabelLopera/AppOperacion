@@ -4,9 +4,9 @@ import com.example.appoperaciones.BuildConfig;
 
 /**
  * Punto único de configuración para las URLs del backend (ProyectoPizzaAmericana).
- * El valor se inyecta en compilación desde app/build.gradle según la Build Variant:
- *  - produccion: https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana (por defecto y release)
- *  - local:      LOCAL_API_URL definido en local.properties (no versionado en Git)
+ * El valor se inyecta en compilación desde app/build.gradle:
+ *  - Por defecto y release: https://www.tiendapizzaamericana.co/ProyectoPizzaAmericana
+ *  - Opcional debug local: USE_LOCAL_API=true y LOCAL_API_URL en local.properties (no versionado en Git)
  */
 public final class ApiConfig {
 

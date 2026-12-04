@@ -229,6 +229,8 @@ public class ReportesOperacionActivity extends AppCompatActivity {
         }
         editor.putString("rol","");
         editor.putString("permisos","");
+        editor.putString("documento","");
+        editor.putString("email","");
         editor.apply();
         Main();
 

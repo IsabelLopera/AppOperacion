@@ -276,7 +276,7 @@ public class ActaFormularioActivity extends AppCompatActivity {
 
         addLabel(infoCard, esquemaActual.optString("etiqueta_asunto", "Asunto / Propósito") + " *");
         etAsunto = addEditText(infoCard, actaExistente != null ? actaExistente.optString("asunto", "") : "",
-                "Describa brevemente el propósito o motivo...", false);
+                esquemaActual.optString("placeholder_asunto", "Describa brevemente el propósito o motivo..."), false);
 
         if (esquemaActual.optBoolean("usa_colaborador_cabecera", false)) {
             addLabel(infoCard, esquemaActual.optString("etiqueta_quien_realiza", "Quién realiza"));
@@ -433,6 +433,11 @@ public class ActaFormularioActivity extends AppCompatActivity {
                 if (sec == null) continue;
                 String clave = sec.optString("clave", "");
                 LinearLayout secCard = addSectionCard(sec.optString("titulo", clave));
+
+                String guia = sec.optString("guia", "").trim();
+                if (!guia.isEmpty()) {
+                    addGuideBox(secCard, guia);
+                }
 
                 if ("textarea_con_fecha".equals(sec.optString("tipo"))) {
                     String claveF = sec.optString("clave_fecha", "seguimiento_fecha");
@@ -1035,6 +1040,19 @@ public class ActaFormularioActivity extends AppCompatActivity {
             inner.addView(tvTitle);
         }
         return inner;
+    }
+
+    private void addGuideBox(LinearLayout parent, String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(12f);
+        tv.setTextColor(0xFF334155);
+        tv.setBackgroundColor(0xFFEFF6FF);
+        tv.setPadding(dp(10), dp(7), dp(10), dp(7));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        parent.addView(tv, lp);
     }
 
     private void addLabel(LinearLayout parent, String text) {

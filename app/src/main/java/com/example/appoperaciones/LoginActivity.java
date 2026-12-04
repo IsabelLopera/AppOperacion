@@ -168,6 +168,7 @@ public class LoginActivity extends AppCompatActivity {
                             String doc = documentSnapshot.getString("documento");
                             editor.putString("rol", rol != null ? rol.toString() : "[]");
                             editor.putString("documento", doc != null ? doc : "");
+                            editor.putString("email", email != null ? email : "");
                             editor.apply();
                             mostrarCargando(true, "Ingresando a la app...");
                             mAuth.signInWithCredential(GoogleAuthProvider.getCredential(account.getIdToken(), null)).addOnCompleteListener(new OnCompleteListener<AuthResult>() {
@@ -283,6 +284,9 @@ public class LoginActivity extends AppCompatActivity {
             });
         }
         editor.putString("rol", "");
+        editor.putString("permisos", "");
+        editor.putString("documento", "");
+        editor.putString("email", "");
         editor.apply();
 
     }

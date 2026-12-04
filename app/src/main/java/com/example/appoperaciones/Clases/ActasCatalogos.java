@@ -92,7 +92,7 @@ public class ActasCatalogos {
     private final List<TiendaItem> tiendas = new ArrayList<>();
     private final Map<Integer, EmpleadoItem> empById = new HashMap<>();
     private static final String PREF_NAME = "actas_catalogos_cache";
-    private static final String PREF_KEY_JSON = "catalogos_json";
+    private static final String PREF_KEY_JSON = "catalogos_json_v2";
 
     private ActasCatalogos() {}
 

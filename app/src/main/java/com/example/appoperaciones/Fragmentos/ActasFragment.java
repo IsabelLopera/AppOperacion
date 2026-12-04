@@ -222,15 +222,20 @@ public class ActasFragment extends Fragment {
         String estSel = spEstado.getSelectedItem() != null ? spEstado.getSelectedItem().toString() : "Todos";
         String estadoParam = "Todos".equalsIgnoreCase(estSel) ? "TODOS" : estSel;
 
-        ActasApiClient.listarActas(fIni, fFin, idTipo, idTienda, estadoParam, new ActasApiClient.ApiCallback<JSONArray>() {
+        ActasApiClient.listarActas(fIni, fFin, idTipo, idTienda, estadoParam, new ActasApiClient.ApiCallback<JSONObject>() {
             @Override
-            public void onSuccess(JSONArray data) {
+            public void onSuccess(JSONObject resp) {
                 if (!isAdded()) return;
                 pbLoading.setVisibility(View.GONE);
+                JSONArray data = resp != null ? resp.optJSONArray("data") : null;
+                boolean esAdminOGh = resp != null && resp.optBoolean("es_admin_gh", false);
                 adapter.setItems(data);
                 int count = data != null ? data.length() : 0;
-                tvContador.setText(count + (count == 1 ? " registro" : " registros"));
-                tvVacio.setText("No se encontraron actas en el rango seleccionado.");
+                String scopeLabel = esAdminOGh ? " · Acceso total (GH/Admin)" : " · Solo tus actas";
+                tvContador.setText(count + (count == 1 ? " registro" : " registros") + scopeLabel);
+                tvVacio.setText(esAdminOGh
+                        ? "No se encontraron actas en el rango seleccionado."
+                        : "No tienes actas creadas por ti en el rango seleccionado.");
                 tvVacio.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
             }
 

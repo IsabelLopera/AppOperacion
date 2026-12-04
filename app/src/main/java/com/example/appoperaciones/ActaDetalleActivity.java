@@ -119,6 +119,9 @@ public class ActaDetalleActivity extends AppCompatActivity {
             public void onError(String message) {
                 pbLoading.setVisibility(View.GONE);
                 Toast.makeText(ActaDetalleActivity.this, message, Toast.LENGTH_LONG).show();
+                if (message != null && (message.toLowerCase().contains("permiso") || message.toLowerCase().contains("sesión"))) {
+                    finish();
+                }
             }
         });
     }

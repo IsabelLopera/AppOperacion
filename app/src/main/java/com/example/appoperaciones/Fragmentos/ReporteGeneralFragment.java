@@ -75,10 +75,14 @@ public class ReporteGeneralFragment extends Fragment {
                              Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_reporte_general, container, false);
         WebView webView = view.findViewById(R.id.resp);
+        webView.getSettings().setBuiltInZoomControls(true);
+        webView.getSettings().setDisplayZoomControls(false);
         Bundle args = getArguments();
         if (args != null) {
             String data = args.getString("param1");
-            webView.loadDataWithBaseURL(null,data,"text/html", "utf-8", null);
+            if (data != null && !data.trim().isEmpty()) {
+                webView.loadDataWithBaseURL(null, data, "text/html; charset=utf-8", "UTF-8", null);
+            }
         }
         return view;
 

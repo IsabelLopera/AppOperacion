@@ -43,52 +43,55 @@ public class GenerarReporteOperacion extends AsyncTask<String, Void, String> {
 
     @Override
     protected String doInBackground(String... parametros) {
-        String result = "";
         String connstr = ApiConfig.url("GenerarReporteOperacion");
         HttpURLConnection http = null;
+        BufferedReader reader = null;
         try {
+            if (isCancelled()) return "";
             URL url = new URL(connstr);
             http = (HttpURLConnection) url.openConnection();
             http.setRequestMethod("POST");
-            http.setConnectTimeout(40000);
-            http.setReadTimeout(40000);
+            http.setConnectTimeout(10000);
+            http.setReadTimeout(25000);
             http.setDoInput(true);
-            InputStream ips = http.getInputStream();
-
-
-            BufferedReader reader = new BufferedReader(new InputStreamReader(ips,"ISO-8859-1"));
-            String line ="";
-            while ((line = reader.readLine()) != null)
-            {
-                result += line;
+            int code = http.getResponseCode();
+            if (code >= 400) {
+                return "Error en servicio: HTTP " + code;
             }
-            reader.close();
-            ips.close();
-            http.disconnect();
-            return result;
-
+            InputStream ips = http.getInputStream();
+            reader = new BufferedReader(new InputStreamReader(ips, "ISO-8859-1"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while (!isCancelled() && (line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+            return isCancelled() ? "" : sb.toString();
+        } catch (java.net.SocketTimeoutException e) {
+            return "Error en servicio: Tiempo de espera agotado al consultar el reporte.";
         } catch (MalformedURLException e) {
-            result = "Error en servicio: URL Mal formada";
+            return "Error en servicio: URL Mal formada";
         } catch (IOException e) {
-            result = "Error en servicio: "+e.toString();
-        }catch (Exception e){
-            result = "Error en servicio: "+e.toString();
-        }finally {
+            return "Error en servicio: No se pudo conectar con el servidor.";
+        } catch (Exception e) {
+            return "Error en servicio: " + e.getMessage();
+        } finally {
+            try { if (reader != null) reader.close(); } catch (Exception ignored) {}
             if (http != null) http.disconnect();
         }
-
-
-        return result;
     }
 
+    @Override
+    protected void onCancelled() {
+        if (asyncTaskListener != null) {
+            asyncTaskListener.CloseProgressBar();
+        }
+    }
 
     @Override
     protected void onPostExecute(String s) {
         super.onPostExecute(s);
-        if (asyncTaskListener != null) {
-            asyncTaskListener.datos(s);
-            asyncTaskListener.CloseProgressBar();
-
-        }
+        if (isCancelled() || asyncTaskListener == null) return;
+        asyncTaskListener.CloseProgressBar();
+        asyncTaskListener.datos(s);
     }
 }

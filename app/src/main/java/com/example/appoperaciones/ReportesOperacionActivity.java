@@ -68,6 +68,7 @@ public class ReportesOperacionActivity extends AppCompatActivity {
     private FirebaseFirestore db = FirebaseFirestore.getInstance();
     private Menu menu;
     private Dialog dialog;
+    private android.os.AsyncTask<String, Void, String> activeReportTask;
 
 
 
@@ -116,6 +117,7 @@ public class ReportesOperacionActivity extends AppCompatActivity {
         navigationView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() {
             @Override
             public boolean onNavigationItemSelected(@NotNull MenuItem item) {
+                cancelarReporteEnCurso();
                 switch (item.getItemId()) {
 
                     case R.id.home:{
@@ -455,85 +457,73 @@ public class ReportesOperacionActivity extends AppCompatActivity {
      }
 
 
-   private void  GenerarReporteGeneral(){
-       try {
-           GenerarReporteOperacion service = new GenerarReporteOperacion(this);
-           Dialog dialog = new Dialog(this, R.style.CustomAlertDialog);
-           dialog.setContentView(R.layout.custom_dialog);
-           dialog.setCancelable(true);
-           service.setAsyncTaskListener(new AsyncTaskListener() {
-                   @Override
-                   public void showProgressBar() {
-                       if(!isFinishing() && !isDestroyed() && !dialog.isShowing()){
-                           dialog.show();
-                       }
-                   }
-
-                   @Override
-                   public void CloseProgressBar() {
-                       if(!isFinishing() && !isDestroyed() && dialog.isShowing()){
-                           dialog.dismiss();
-                       }
-                   }
-
-                   @Override
-                   public void datos(String resp) {
-                       if (isFinishing() || isDestroyed()) return;
-                       if (resp != null && !resp.contains("Error en servicio") && !resp.trim().isEmpty()) {
-                           ReporteGeneralFragment fragment = ReporteGeneralFragment.newInstance(resp, "");
-                           getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commitAllowingStateLoss();
-                       } else {
-                           Toast.makeText(getApplicationContext(), resp != null && !resp.isEmpty() ? resp : "No se pudo cargar el reporte.", Toast.LENGTH_LONG).show();
-                       }
-                   }
-               });
-               service.execute();
-
-           } catch (Exception e) {
-               Toast.makeText(this,"Error: "+e.getMessage(),Toast.LENGTH_LONG).show();
-           }
+   private void cancelarReporteEnCurso() {
+       if (activeReportTask != null) {
+           activeReportTask.cancel(true);
+           activeReportTask = null;
+       }
+       android.widget.ProgressBar mainPb = findViewById(R.id.progressBar);
+       if (mainPb != null) {
+           mainPb.setVisibility(android.view.View.GONE);
+       }
    }
 
+   private AsyncTaskListener crearListenerReporte(final android.os.AsyncTask<String, Void, String> task, final boolean esOperacionVenta) {
+       final android.widget.ProgressBar mainPb = findViewById(R.id.progressBar);
+       return new AsyncTaskListener() {
+           @Override
+           public void showProgressBar() {
+               if (!isFinishing() && !isDestroyed() && mainPb != null) {
+                   mainPb.setVisibility(android.view.View.VISIBLE);
+               }
+           }
 
-    private void GenerarReporteOperacionVenta(){
-        try {
-            GenerarReporteOperacionVenta service = new GenerarReporteOperacionVenta(this);
-            Dialog dialog = new Dialog(this, R.style.CustomAlertDialog);
-            dialog.setContentView(R.layout.custom_dialog);
-            dialog.setCancelable(true);
-            service.setAsyncTaskListener(new AsyncTaskListener() {
-                @Override
-                public void showProgressBar() {
-                    if(!isFinishing() && !isDestroyed() && !dialog.isShowing()){
-                        dialog.show();
-                    }
-                }
+           @Override
+           public void CloseProgressBar() {
+               if (!isFinishing() && !isDestroyed() && mainPb != null) {
+                   mainPb.setVisibility(android.view.View.GONE);
+               }
+           }
 
-                @Override
-                public void CloseProgressBar() {
-                    if(!isFinishing() && !isDestroyed() && dialog.isShowing()){
-                        dialog.dismiss();
-                    }
-                }
+           @Override
+           public void datos(String resp) {
+               if (activeReportTask == task) activeReportTask = null;
+               if (isFinishing() || isDestroyed() || task.isCancelled()) return;
+               if (resp != null && !resp.contains("Error en servicio") && !resp.trim().isEmpty()) {
+                   androidx.fragment.app.Fragment fragment = esOperacionVenta
+                           ? OperacionVentasFragment.newInstance(resp, "")
+                           : ReporteGeneralFragment.newInstance(resp, "");
+                   getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commitAllowingStateLoss();
+               } else {
+                   Toast.makeText(getApplicationContext(), resp != null && !resp.isEmpty() ? resp : "No se pudo cargar el reporte.", Toast.LENGTH_LONG).show();
+               }
+           }
+       };
+   }
 
-                @Override
-                public void datos(String resp) {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (resp != null && !resp.contains("Error en servicio") && !resp.trim().isEmpty()) {
-                        OperacionVentasFragment fragment = OperacionVentasFragment.newInstance(resp, "");
-                        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, fragment).commitAllowingStateLoss();
-                    } else {
-                        Toast.makeText(getApplicationContext(), resp != null && !resp.isEmpty() ? resp : "No se pudo cargar el reporte.", Toast.LENGTH_LONG).show();
-                    }
-                }
-            });
-            service.execute();
+   private void GenerarReporteGeneral(){
+       try {
+           cancelarReporteEnCurso();
+           GenerarReporteOperacion service = new GenerarReporteOperacion(this);
+           activeReportTask = service;
+           service.setAsyncTaskListener(crearListenerReporte(service, false));
+           service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR);
+       } catch (Exception e) {
+           Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+       }
+   }
 
-        } catch (Exception e) {
-            Toast.makeText(this,"Error: "+e.getMessage(),Toast.LENGTH_LONG).show();
-        }
-
-    }
+   private void GenerarReporteOperacionVenta(){
+       try {
+           cancelarReporteEnCurso();
+           GenerarReporteOperacionVenta service = new GenerarReporteOperacionVenta(this);
+           activeReportTask = service;
+           service.setAsyncTaskListener(crearListenerReporte(service, true));
+           service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR);
+       } catch (Exception e) {
+           Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+       }
+   }
 
 
 

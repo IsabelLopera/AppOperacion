@@ -28,6 +28,7 @@ import com.example.appoperaciones.Fragmentos.MonitoreoFragment;
 import com.example.appoperaciones.Fragmentos.OperacionVentasFragment;
 import com.example.appoperaciones.Fragmentos.ReporteGeneralFragment;
 import com.example.appoperaciones.Fragmentos.ResultEncuestaFragment;
+import com.example.appoperaciones.Servicios.ActasApiClient;
 import com.example.appoperaciones.Servicios.ApiConfig;
 import com.example.appoperaciones.Servicios.GenerarReporteOperacion;
 import com.example.appoperaciones.Servicios.GenerarReporteOperacionVenta;
@@ -309,43 +310,76 @@ public class ReportesOperacionActivity extends AppCompatActivity {
              String rol = sharedPref.getString("rol","");
              if (rol == null || rol.trim().isEmpty()) {
                  if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-                 return;
-             }
-             List<String> pm = new ArrayList<>();
-             JSONArray jsonArray = new JSONArray(rol);
-             int totalConsultas = jsonArray.length();
-             if (totalConsultas == 0) {
-                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-                 return;
-             }
-             AtomicInteger consultasCompletadas = new AtomicInteger(0);
+             } else {
+                 List<String> pm = new ArrayList<>();
+                 JSONArray jsonArray = new JSONArray(rol);
+                 int totalConsultas = jsonArray.length();
+                 if (totalConsultas == 0) {
+                     if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                 } else {
+                     AtomicInteger consultasCompletadas = new AtomicInteger(0);
 
-             for (int i = 0; i < totalConsultas; i++) {
-                 String rolId = jsonArray.getString(i);
-                 db.collection("Roles").document(rolId).get()
-                         .addOnCompleteListener(task -> {
-                             if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                                 Object pObj = task.getResult().get("permisos");
-                                 if (pObj instanceof List) {
-                                     pm.addAll((List<String>) pObj);
-                                 }
-                             }
-                             if (consultasCompletadas.incrementAndGet() == totalConsultas) {
-                                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-                                 if (!pm.isEmpty()) {
-                                     editor.putString("permisos", pm.toString());
-                                     editor.apply();
-                                     verificarPermisos(pm.toString());
-                                 } else if (cachedPerms.isEmpty()) {
-                                     Toast.makeText(getApplicationContext(), "No se pudieron cargar los permisos.", Toast.LENGTH_SHORT).show();
-                                 }
-                             }
-                         });
+                     for (int i = 0; i < totalConsultas; i++) {
+                         String rolId = jsonArray.getString(i);
+                         db.collection("Roles").document(rolId).get()
+                                 .addOnCompleteListener(task -> {
+                                     if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
+                                         Object pObj = task.getResult().get("permisos");
+                                         if (pObj instanceof List) {
+                                             pm.addAll((List<String>) pObj);
+                                         }
+                                     }
+                                     if (consultasCompletadas.incrementAndGet() == totalConsultas) {
+                                         if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                                         if (!pm.isEmpty()) {
+                                             editor.putString("permisos", pm.toString());
+                                             editor.apply();
+                                             verificarPermisos(pm.toString());
+                                         } else if (cachedPerms.isEmpty()) {
+                                             Toast.makeText(getApplicationContext(), "No se pudieron cargar los permisos.", Toast.LENGTH_SHORT).show();
+                                         }
+                                     }
+                                 });
+                     }
+                 }
              }
          } catch (JSONException e) {
              if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
              e.printStackTrace();
          }
+
+         // Sincronizar permisos autoritativos desde MySQL (ReportesG) por cedula del empleado
+         ActasApiClient.obtenerPermisosApp(new ActasApiClient.ApiCallback<org.json.JSONObject>() {
+             @Override
+             public void onSuccess(org.json.JSONObject data) {
+                 if (isFinishing() || isDestroyed() || menu == null) return;
+                 int idUsuarioWeb = data.optInt("idusuario_web", 0);
+                 boolean esAdmin = data.optBoolean("es_admin", false);
+                 JSONArray mods = data.optJSONArray("modulos");
+                 if (idUsuarioWeb > 0) {
+                     Set<String> modSet = new HashSet<>();
+                     if (mods != null) {
+                         for (int i = 0; i < mods.length(); i++) {
+                             String cod = mods.optString(i, "");
+                             if (!cod.isEmpty()) modSet.add(cod);
+                             int resId = getResources().getIdentifier(cod, "id", getPackageName());
+                             MenuItem mi = resId != 0 ? menu.findItem(resId) : null;
+                             if (mi != null) mi.setVisible(true);
+                         }
+                     }
+                     // Para Actas y Formatos manda MySQL permisos (ReportesG)
+                     MenuItem actasItem = menu.findItem(R.id.actas_formatos);
+                     if (actasItem != null) {
+                         actasItem.setVisible(esAdmin || modSet.contains("actas_formatos"));
+                     }
+                 }
+             }
+
+             @Override
+             public void onError(String message) {
+                 // Si no hay red o aun no se despliega el nuevo WAR, conserva los de Firestore sin bloquear.
+             }
+         });
     }
 
 

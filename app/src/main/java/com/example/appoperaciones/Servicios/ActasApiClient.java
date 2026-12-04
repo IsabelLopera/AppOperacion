@@ -61,6 +61,35 @@ public class ActasApiClient {
         });
     }
 
+    public static void obtenerPermisosApp(ApiCallback<JSONObject> callback) {
+        String url = ApiConfig.url("ObtenerPermisosAPP");
+        fetchFirebaseToken(new TokenCallback() {
+            @Override
+            public void onToken(String token) {
+                executeGet(url, token, new ApiCallback<JSONObject>() {
+                    @Override
+                    public void onSuccess(JSONObject json) {
+                        if ("success".equalsIgnoreCase(json.optString("status"))) {
+                            callback.onSuccess(json);
+                        } else {
+                            callback.onError(json.optString("message", "No se pudieron obtener los permisos."));
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        callback.onError(message);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
+    }
+
     public static void obtenerTiposYCatalogos(ApiCallback<JSONObject> callback) {
         String url = BASE_URL + "/ObtenerTiposActaAPP?incluir_catalogos=1";
         executeGet(url, null, new ApiCallback<JSONObject>() {

@@ -11,8 +11,21 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:id="@+id/fragment_container">
+        android:layout_height="match_parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:id="@+id/fragment_container">
+        </FrameLayout>
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center"
+            android:visibility="gone"
+            android:translationZ="8dp"/>
     </FrameLayout>
 
     <!-- Este componente es el menú de navegación -->
@@ -26,11 +39,4 @@
         app:menu="@menu/main_menu"
         app:itemTextColor="@color/white"
         app:itemIconTint="@color/white"/>
-    <ProgressBar
-        android:id="@+id/progressBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:visibility="gone"
-        android:translationZ="8dp"/>
 </androidx.drawerlayout.widget.DrawerLayout>

@@ -32,6 +32,7 @@ import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
+import com.example.appoperaciones.Servicios.ActasApiClient;
 import com.example.appoperaciones.databinding.ActivityLogin2Binding;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -50,6 +51,7 @@ import com.google.gson.Gson;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
@@ -157,49 +159,111 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
     private void firebaseAuthWithGoogle(GoogleSignInAccount account) {
+        String rawEmail = account != null ? account.getEmail() : "";
+        String email = rawEmail != null ? rawEmail.trim().toLowerCase() : "";
+        mostrarCargando(true, "Autenticando cuenta Google...");
 
-        String email = account.getEmail();
-        db.collection("Usuario").document(email).get()
-                .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
+        mAuth.signInWithCredential(GoogleAuthProvider.getCredential(account.getIdToken(), null))
+                .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
                     @Override
-                    public void onSuccess(DocumentSnapshot documentSnapshot) {
-                        if (documentSnapshot.exists()) {
-                            List<ArrayList> rol = (List<ArrayList>) documentSnapshot.get("rol");
-                            String doc = documentSnapshot.getString("documento");
-                            editor.putString("rol", rol != null ? rol.toString() : "[]");
-                            editor.putString("documento", doc != null ? doc : "");
-                            editor.putString("email", email != null ? email : "");
-                            editor.apply();
-                            mostrarCargando(true, "Ingresando a la app...");
-                            mAuth.signInWithCredential(GoogleAuthProvider.getCredential(account.getIdToken(), null)).addOnCompleteListener(new OnCompleteListener<AuthResult>() {
-                                @Override
-                                public void onComplete(Task<AuthResult> task) {
-                                    if (task.isSuccessful()) {
-                                        home();
-                                    } else {
-                                        mostrarCargando(false, null);
-                                        Toast.makeText(getApplicationContext(),"Error en el inicio de sesión en Firebase" , Toast.LENGTH_LONG).show();
+                    public void onComplete(Task<AuthResult> task) {
+                        if (!task.isSuccessful()) {
+                            mostrarCargando(false, null);
+                            Toast.makeText(getApplicationContext(), "Error en el inicio de sesión en Firebase", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        editor.putString("email", email);
+                        editor.apply();
+                        mostrarCargando(true, "Validando permisos en el sistema...");
+
+                        ActasApiClient.obtenerPermisosApp(new ActasApiClient.ApiCallback<JSONObject>() {
+                            @Override
+                            public void onSuccess(JSONObject data) {
+                                if (isFinishing() || isDestroyed()) return;
+                                boolean autorizado = data.optBoolean("autorizado", false);
+                                if (!autorizado) {
+                                    mostrarCargando(false, null);
+                                    logout();
+                                    Toast.makeText(getApplicationContext(), "Este usuario no tiene autorización activa.", Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+
+                                String doc = data.optString("documento", "");
+                                boolean esAdmin = data.optBoolean("es_admin", false);
+                                boolean tieneConfigMysql = data.optBoolean("tiene_config_app_mysql", false);
+                                int idUsuarioWeb = data.optInt("idusuario_web", 0);
+
+                                JSONArray mods = data.optJSONArray("modulos");
+                                JSONArray legacy = data.optJSONArray("legacy_permisos");
+                                List<String> permsList = new ArrayList<>();
+                                if (esAdmin) {
+                                    permsList.add("reporteGeneral");
+                                }
+                                if (mods != null) {
+                                    for (int i = 0; i < mods.length(); i++) {
+                                        String c = mods.optString(i, "");
+                                        if (!c.isEmpty() && !permsList.contains(c)) permsList.add(c);
                                     }
                                 }
-                            });
-                        } else {
-                            mostrarCargando(false, null);
-                            logout();
-                            Toast.makeText(getApplicationContext(),"Este usuario no tiene autorización." , Toast.LENGTH_LONG).show();
-                        }
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        mostrarCargando(false, null);
-                        logout();
-                        Toast.makeText(getApplicationContext(),"Ocurrió un error al obtener los datos." , Toast.LENGTH_LONG).show();
+                                if (!esAdmin && !tieneConfigMysql && legacy != null) {
+                                    for (int i = 0; i < legacy.length(); i++) {
+                                        String c = legacy.optString(i, "");
+                                        if (!c.isEmpty() && !permsList.contains(c)) permsList.add(c);
+                                    }
+                                }
+
+                                editor.putString("documento", doc);
+                                editor.putString("email", email);
+                                editor.putInt("idusuario_web", idUsuarioWeb);
+                                editor.putBoolean("es_admin", esAdmin);
+                                editor.putBoolean("tiene_config_app_mysql", tieneConfigMysql);
+                                editor.putString("permisos", new JSONArray(permsList).toString());
+                                editor.apply();
+                                home();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing() || isDestroyed()) return;
+                                // Respaldo solo si no hay conectividad temporal con el servidor backend
+                                verificarAutorizacionLegacyFirestore(email);
+                            }
+                        });
                     }
                 });
+    }
 
-
-
+    private void verificarAutorizacionLegacyFirestore(String email) {
+        if (email == null || email.isEmpty()) {
+            mostrarCargando(false, null);
+            logout();
+            Toast.makeText(getApplicationContext(), "No se pudo validar el usuario.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        db.collection("Usuario").document(email).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (documentSnapshot.exists()) {
+                        List<ArrayList> rol = (List<ArrayList>) documentSnapshot.get("rol");
+                        String doc = documentSnapshot.getString("documento");
+                        editor.putString("rol", rol != null ? rol.toString() : "[]");
+                        editor.putString("documento", doc != null ? doc : "");
+                        editor.putString("email", email);
+                        editor.apply();
+                        home();
+                    } else {
+                        mostrarCargando(false, null);
+                        logout();
+                        Toast.makeText(getApplicationContext(), "Este usuario no tiene autorización.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    mostrarCargando(false, null);
+                    logout();
+                    Toast.makeText(getApplicationContext(), "Ocurrió un error al validar los permisos.", Toast.LENGTH_LONG).show();
+                });
     }
 
 /**

@@ -236,6 +236,9 @@ public class ReportesOperacionActivity extends AppCompatActivity {
         editor.putString("permisos","");
         editor.putString("documento","");
         editor.putString("email","");
+        editor.putInt("idusuario_web", 0);
+        editor.putBoolean("es_admin", false);
+        editor.putBoolean("tiene_config_app_mysql", false);
         editor.apply();
         Main();
 
@@ -261,25 +264,52 @@ public class ReportesOperacionActivity extends AppCompatActivity {
     }
 
 
-    private void verificarPermisos(String permisos) {
+    private static final int[] MENU_PERMISSION_IDS = new int[]{
+            R.id.reporteGeneral,
+            R.id.estado_tienda,
+            R.id.operacion_venta,
+            R.id.estado_pedido,
+            R.id.configurar_tiendas,
+            R.id.egresos,
+            R.id.bloqueos,
+            R.id.horario_admin,
+            R.id.estadistica_promocion,
+            R.id.estadistica_plataforma,
+            R.id.encuesta_tienda,
+            R.id.resultado_encuesta,
+            R.id.actas_formatos,
+            R.id.monitoreo
+    };
 
+    private void aplicarPermisosMenu(Set<String> codigosPermitidos, boolean esAdmin) {
+        if (menu == null) return;
+        for (int resId : MENU_PERMISSION_IDS) {
+            MenuItem mi = menu.findItem(resId);
+            if (mi == null) continue;
+            if (esAdmin) {
+                mi.setVisible(true);
+            } else {
+                String codeName = getResources().getResourceEntryName(resId);
+                mi.setVisible(codigosPermitidos != null && codigosPermitidos.contains(codeName));
+            }
+        }
+    }
+
+    private void verificarPermisos(String permisos) {
+        Set<String> codigos = new HashSet<>();
         try {
             JSONArray jsonArray = new JSONArray(permisos);
-            for(int i= 0;jsonArray.length() > i;i++){
-                int resourceId = getResources().getIdentifier(jsonArray.getString(i), "id", getPackageName());
-                MenuItem menuItem = menu.findItem(resourceId);
-
-                if (menuItem != null) {
-                    menuItem.setVisible(true);
+            for (int i = 0; i < jsonArray.length(); i++) {
+                String c = jsonArray.optString(i, "");
+                if (!c.isEmpty()) {
+                    codigos.add(c);
                 }
-
             }
-
         } catch (JSONException e) {
             e.printStackTrace();
         }
-
-
+        boolean cachedAdmin = sharedPref.getBoolean("es_admin", false);
+        aplicarPermisosMenu(codigos, cachedAdmin);
     }
 
 
@@ -297,7 +327,7 @@ public class ReportesOperacionActivity extends AppCompatActivity {
     }
 
 
-     void  ObtenerRol(){
+     void ObtenerRol() {
          android.widget.ProgressBar mainPb = findViewById(R.id.progressBar);
          String cachedPerms = sharedPref.getString("permisos", "");
          if (!cachedPerms.isEmpty()) {
@@ -306,81 +336,123 @@ public class ReportesOperacionActivity extends AppCompatActivity {
              mainPb.setVisibility(android.view.View.VISIBLE);
          }
 
-         try {
-             String rol = sharedPref.getString("rol","");
-             if (rol == null || rol.trim().isEmpty()) {
+         // Fuente principal autoritativa: MySQL permisos (ReportesG) via /ObtenerPermisosAPP
+         ActasApiClient.obtenerPermisosApp(new ActasApiClient.ApiCallback<org.json.JSONObject>() {
+             @Override
+             public void onSuccess(org.json.JSONObject data) {
+                 if (isFinishing() || isDestroyed() || menu == null) return;
                  if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-             } else {
-                 List<String> pm = new ArrayList<>();
-                 JSONArray jsonArray = new JSONArray(rol);
-                 int totalConsultas = jsonArray.length();
-                 if (totalConsultas == 0) {
-                     if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-                 } else {
-                     AtomicInteger consultasCompletadas = new AtomicInteger(0);
 
-                     for (int i = 0; i < totalConsultas; i++) {
-                         String rolId = jsonArray.getString(i);
-                         db.collection("Roles").document(rolId).get()
-                                 .addOnCompleteListener(task -> {
-                                     if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                                         Object pObj = task.getResult().get("permisos");
-                                         if (pObj instanceof List) {
-                                             pm.addAll((List<String>) pObj);
-                                         }
-                                     }
-                                     if (consultasCompletadas.incrementAndGet() == totalConsultas) {
-                                         if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
-                                         if (!pm.isEmpty()) {
-                                             editor.putString("permisos", pm.toString());
-                                             editor.apply();
-                                             verificarPermisos(pm.toString());
-                                         } else if (cachedPerms.isEmpty()) {
-                                             Toast.makeText(getApplicationContext(), "No se pudieron cargar los permisos.", Toast.LENGTH_SHORT).show();
-                                         }
-                                     }
-                                 });
+                 boolean autorizado = data.optBoolean("autorizado", false);
+                 if (!autorizado) {
+                     Toast.makeText(getApplicationContext(), "Tu usuario fue desactivado o no tiene autorización.", Toast.LENGTH_LONG).show();
+                     logout();
+                     return;
+                 }
+
+                 int idUsuarioWeb = data.optInt("idusuario_web", 0);
+                 boolean esAdmin = data.optBoolean("es_admin", false);
+                 boolean tieneConfigAppMysql = data.optBoolean("tiene_config_app_mysql", false);
+                 String doc = data.optString("documento", "");
+                 if (!doc.isEmpty()) {
+                     editor.putString("documento", doc);
+                 }
+
+                 JSONArray mods = data.optJSONArray("modulos");
+                 JSONArray legacy = data.optJSONArray("legacy_permisos");
+                 Set<String> modSet = new HashSet<>();
+                 if (mods != null) {
+                     for (int i = 0; i < mods.length(); i++) {
+                         String cod = mods.optString(i, "");
+                         if (!cod.isEmpty()) modSet.add(cod);
                      }
                  }
+
+                 Set<String> visibles = new HashSet<>();
+                 if (esAdmin) {
+                     aplicarPermisosMenu(modSet, true);
+                     for (int resId : MENU_PERMISSION_IDS) {
+                         visibles.add(getResources().getResourceEntryName(resId));
+                     }
+                 } else if (tieneConfigAppMysql) {
+                     // 100% gobernado por MySQL ReportesG (Firestore Roles ya no aplica)
+                     visibles.addAll(modSet);
+                     aplicarPermisosMenu(visibles, false);
+                 } else {
+                     // Puente de transicion mientras se asignan modulos App Operaciones en ReportesG
+                     visibles.addAll(modSet);
+                     if (legacy != null) {
+                         for (int i = 0; i < legacy.length(); i++) {
+                             String lp = legacy.optString(i, "");
+                             if (!lp.isEmpty()) visibles.add(lp);
+                         }
+                     }
+                     aplicarPermisosMenu(visibles, false);
+                     if (idUsuarioWeb > 0) {
+                         MenuItem actasItem = menu.findItem(R.id.actas_formatos);
+                         if (actasItem != null) {
+                             actasItem.setVisible(modSet.contains("actas_formatos"));
+                         }
+                     }
+                 }
+
+                 editor.putInt("idusuario_web", idUsuarioWeb);
+                 editor.putBoolean("es_admin", esAdmin);
+                 editor.putBoolean("tiene_config_app_mysql", tieneConfigAppMysql);
+                 editor.putString("permisos", new JSONArray(visibles).toString());
+                 editor.apply();
+             }
+
+             @Override
+             public void onError(String message) {
+                 // Respaldo legacy en Firestore si no hay conectividad con Tomcat
+                 cargarRolesLegacyFirestore(mainPb, cachedPerms);
+             }
+         });
+     }
+
+     private void cargarRolesLegacyFirestore(android.widget.ProgressBar mainPb, String cachedPerms) {
+         try {
+             String rol = sharedPref.getString("rol", "");
+             if (rol == null || rol.trim().isEmpty()) {
+                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                 return;
+             }
+             List<String> pm = new ArrayList<>();
+             JSONArray jsonArray = new JSONArray(rol);
+             int totalConsultas = jsonArray.length();
+             if (totalConsultas == 0) {
+                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                 return;
+             }
+             AtomicInteger consultasCompletadas = new AtomicInteger(0);
+             for (int i = 0; i < totalConsultas; i++) {
+                 String rolId = jsonArray.getString(i);
+                 db.collection("Roles").document(rolId).get()
+                         .addOnCompleteListener(task -> {
+                             if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
+                                 Object pObj = task.getResult().get("permisos");
+                                 if (pObj instanceof List) {
+                                     pm.addAll((List<String>) pObj);
+                                 }
+                             }
+                             if (consultasCompletadas.incrementAndGet() == totalConsultas) {
+                                 if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
+                                 if (!pm.isEmpty()) {
+                                     editor.putString("permisos", pm.toString());
+                                     editor.apply();
+                                     verificarPermisos(pm.toString());
+                                 } else if (cachedPerms.isEmpty()) {
+                                     Toast.makeText(getApplicationContext(), "No se pudieron cargar los permisos.", Toast.LENGTH_SHORT).show();
+                                 }
+                             }
+                         });
              }
          } catch (JSONException e) {
              if (mainPb != null) mainPb.setVisibility(android.view.View.GONE);
              e.printStackTrace();
          }
-
-         // Sincronizar permisos autoritativos desde MySQL (ReportesG) por cedula del empleado
-         ActasApiClient.obtenerPermisosApp(new ActasApiClient.ApiCallback<org.json.JSONObject>() {
-             @Override
-             public void onSuccess(org.json.JSONObject data) {
-                 if (isFinishing() || isDestroyed() || menu == null) return;
-                 int idUsuarioWeb = data.optInt("idusuario_web", 0);
-                 boolean esAdmin = data.optBoolean("es_admin", false);
-                 JSONArray mods = data.optJSONArray("modulos");
-                 if (idUsuarioWeb > 0) {
-                     Set<String> modSet = new HashSet<>();
-                     if (mods != null) {
-                         for (int i = 0; i < mods.length(); i++) {
-                             String cod = mods.optString(i, "");
-                             if (!cod.isEmpty()) modSet.add(cod);
-                             int resId = getResources().getIdentifier(cod, "id", getPackageName());
-                             MenuItem mi = resId != 0 ? menu.findItem(resId) : null;
-                             if (mi != null) mi.setVisible(true);
-                         }
-                     }
-                     // Para Actas y Formatos manda MySQL permisos (ReportesG)
-                     MenuItem actasItem = menu.findItem(R.id.actas_formatos);
-                     if (actasItem != null) {
-                         actasItem.setVisible(esAdmin || modSet.contains("actas_formatos"));
-                     }
-                 }
-             }
-
-             @Override
-             public void onError(String message) {
-                 // Si no hay red o aun no se despliega el nuevo WAR, conserva los de Firestore sin bloquear.
-             }
-         });
-    }
+     }
 
 
    private void  GenerarReporteGeneral(){

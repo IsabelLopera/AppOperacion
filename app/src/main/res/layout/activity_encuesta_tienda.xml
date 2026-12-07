@@ -192,40 +192,40 @@
                 android:layout_height="36dp"
                 android:text="Limpiar"
                 android:textSize="12sp"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
                 android:backgroundTint="#757575"
                 android:textColor="@color/white"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/card_firma_recibe"
             android:layout_width="match_parent"
-            android:layout_height="115dp"
+            android:layout_height="110dp"
             android:background="@drawable/bg_signature_box"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="8dp"
-            android:layout_marginBottom="16dp"
+            android:padding="6dp"
             android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:id="@+id/img_firma_recibe"
-                android:layout_width="match_parent"
-                android:layout_height="84dp"
-                android:scaleType="fitCenter"
-                android:visibility="gone" />
+            android:focusable="true"
+            android:layout_marginBottom="16dp">
 
             <TextView
-                android:id="@+id/tv_estado_firma_recibe"
+                android:id="@+id/tv_firma_recibe_empty"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sin firma — Toca aquí para firmar"
+                android:layout_gravity="center"
+                android:text="Sin firma — Toque aquí o pulse Firmar"
                 android:textSize="12sp"
                 android:textColor="#64748B" />
-        </LinearLayout>
+
+            <ImageView
+                android:id="@+id/iv_firma_recibe_preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:visibility="gone"
+                android:contentDescription="Firma de quien recibe" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -261,39 +261,39 @@
                 android:layout_height="36dp"
                 android:text="Limpiar"
                 android:textSize="12sp"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
                 android:backgroundTint="#757575"
                 android:textColor="@color/white"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/card_firma_inspector"
             android:layout_width="match_parent"
-            android:layout_height="115dp"
+            android:layout_height="110dp"
             android:background="@drawable/bg_signature_box"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="8dp"
+            android:padding="6dp"
             android:clickable="true"
             android:focusable="true">
 
-            <ImageView
-                android:id="@+id/img_firma_inspector"
-                android:layout_width="match_parent"
-                android:layout_height="84dp"
-                android:scaleType="fitCenter"
-                android:visibility="gone" />
-
             <TextView
-                android:id="@+id/tv_estado_firma_inspector"
+                android:id="@+id/tv_firma_inspector_empty"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Sin firma — Toca aquí para firmar"
+                android:layout_gravity="center"
+                android:text="Sin firma — Toque aquí o pulse Firmar"
                 android:textSize="12sp"
                 android:textColor="#64748B" />
-        </LinearLayout>
+
+            <ImageView
+                android:id="@+id/iv_firma_inspector_preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:visibility="gone"
+                android:contentDescription="Firma del inspector" />
+        </FrameLayout>
     </LinearLayout>
 
     <Button

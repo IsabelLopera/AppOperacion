@@ -18,7 +18,6 @@ import java.io.ByteArrayOutputStream;
 public class SignatureView extends View {
 
     private Paint paint;
-    private Paint dotPaint;
     private Path path;
     private Bitmap bitmap;
     private Canvas canvasBitmap;
@@ -48,11 +47,8 @@ public class SignatureView extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeJoin(Paint.Join.ROUND);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(6f);
-
-        dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        dotPaint.setColor(Color.BLACK);
-        dotPaint.setStyle(Paint.Style.FILL);
+        float density = getResources() != null ? getResources().getDisplayMetrics().density : 2f;
+        paint.setStrokeWidth(Math.max(4.5f, 2.3f * density));
 
         path = new Path();
     }
@@ -89,26 +85,13 @@ public class SignatureView extends View {
                 path.moveTo(x, y);
                 lastX = x;
                 lastY = y;
-                if (canvasBitmap != null) {
-                    canvasBitmap.drawCircle(x, y, paint.getStrokeWidth() * 0.45f, dotPaint);
-                }
-                isSigned = true;
-                invalidate();
                 return true;
 
             case MotionEvent.ACTION_MOVE:
                 if (getParent() != null) {
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
-                int historySize = event.getHistorySize();
-                for (int h = 0; h < historySize; h++) {
-                    float hx = event.getHistoricalX(h);
-                    float hy = event.getHistoricalY(h);
-                    path.quadTo(lastX, lastY, (hx + lastX) / 2f, (hy + lastY) / 2f);
-                    lastX = hx;
-                    lastY = hy;
-                }
-                path.quadTo(lastX, lastY, (x + lastX) / 2f, (y + lastY) / 2f);
+                path.quadTo(lastX, lastY, (x + lastX) / 2, (y + lastY) / 2);
                 lastX = x;
                 lastY = y;
                 isSigned = true;

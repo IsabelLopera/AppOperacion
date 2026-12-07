@@ -34,7 +34,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.appoperaciones.Adaptadores.RecyclerEncuestaTienda;
-import com.example.appoperaciones.Clases.ActasUiHelper;
+import com.example.appoperaciones.Clases.SignatureView;
 import com.example.appoperaciones.Servicios.InsertarDetalleEncuestaTiendasAPP;
 import com.example.appoperaciones.Servicios.InsertarEncabezadoEncuestaTiendasAPP;
 import com.example.appoperaciones.Servicios.ObtenerEmpleadosTiendaAPP;
@@ -66,12 +66,12 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
     TextView tvTotalPorcentaje, tvRangoCumplimiento;
     AutoCompleteTextView etNombreRecibe;
     EditText etCargoRecibe, etMedidasCorrectivas;
-    LinearLayout cardFirmaRecibe, cardFirmaInspector;
-    android.widget.ImageView imgFirmaRecibe, imgFirmaInspector;
-    TextView tvEstadoFirmaRecibe, tvEstadoFirmaInspector;
-    Button btnFirmarRecibe, btnLimpiarFirma, btnFirmarInspector, btnLimpiarFirmaInspector;
-    private String firmaRecibeBase64 = "";
-    private String firmaInspectorBase64 = "";
+    View cardFirmaRecibe, cardFirmaInspector;
+    android.widget.ImageView ivFirmaRecibePreview, ivFirmaInspectorPreview;
+    TextView tvFirmaRecibeEmpty, tvFirmaInspectorEmpty;
+    Button btnFirmarRecibe, btnFirmarInspector, btnLimpiarFirma, btnLimpiarFirmaInspector;
+    String firmaRecibeBase64 = "";
+    String firmaInspectorBase64 = "";
     double currentTotalScore = 0.0;
     String currentRango = "BAJO";
     String idtienda;
@@ -173,16 +173,20 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
         etCargoRecibe = findViewById(R.id.et_cargo_recibe);
         etMedidasCorrectivas = findViewById(R.id.et_medidas_correctivas);
         cardFirmaRecibe = findViewById(R.id.card_firma_recibe);
-        imgFirmaRecibe = findViewById(R.id.img_firma_recibe);
-        tvEstadoFirmaRecibe = findViewById(R.id.tv_estado_firma_recibe);
-        btnFirmarRecibe = findViewById(R.id.btn_firmar_recibe);
-        btnLimpiarFirma = findViewById(R.id.btn_limpiar_firma);
-
         cardFirmaInspector = findViewById(R.id.card_firma_inspector);
-        imgFirmaInspector = findViewById(R.id.img_firma_inspector);
-        tvEstadoFirmaInspector = findViewById(R.id.tv_estado_firma_inspector);
+        ivFirmaRecibePreview = findViewById(R.id.iv_firma_recibe_preview);
+        ivFirmaInspectorPreview = findViewById(R.id.iv_firma_inspector_preview);
+        tvFirmaRecibeEmpty = findViewById(R.id.tv_firma_recibe_empty);
+        tvFirmaInspectorEmpty = findViewById(R.id.tv_firma_inspector_empty);
+        btnFirmarRecibe = findViewById(R.id.btn_firmar_recibe);
         btnFirmarInspector = findViewById(R.id.btn_firmar_inspector);
+        btnLimpiarFirma = findViewById(R.id.btn_limpiar_firma);
         btnLimpiarFirmaInspector = findViewById(R.id.btn_limpiar_firma_inspector);
+
+        if (savedInstanceState != null) {
+            firmaRecibeBase64 = savedInstanceState.getString("saved_firma_recibe", "");
+            firmaInspectorBase64 = savedInstanceState.getString("saved_firma_inspector", "");
+        }
 
         String savedNombreRecibe = null;
         String savedCargoRecibe = null;
@@ -213,8 +217,6 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
         } else if (etMedidasCorrectivas != null) {
             etMedidasCorrectivas.setText("");
         }
-        firmaRecibeBase64 = "";
-        firmaInspectorBase64 = "";
         actualizarPreviewFirma(true);
         actualizarPreviewFirma(false);
 
@@ -253,16 +255,28 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
             cargarEmpleadosTienda(idtienda);
         }
 
-        View.OnClickListener abrirRecibe = v -> {
-            String nombre = etNombreRecibe != null ? etNombreRecibe.getText().toString().trim() : "";
-            String titulo = nombre.isEmpty() ? "Firma de quien recibe la visita" : "Firma de " + nombre;
-            ActasUiHelper.showSignatureDialog(EncuestaTiendaActivity.this, titulo, dataUri -> {
-                firmaRecibeBase64 = extraerBase64Puro(dataUri);
-                actualizarPreviewFirma(true);
-            });
-        };
+        View.OnClickListener abrirRecibe = v -> com.example.appoperaciones.Clases.ActasUiHelper.showSignatureDialog(
+                EncuestaTiendaActivity.this,
+                "Firma de quien recibe la visita",
+                dataUri -> {
+                    firmaRecibeBase64 = extraerBase64Puro(dataUri);
+                    actualizarPreviewFirma(true);
+                }
+        );
         if (btnFirmarRecibe != null) btnFirmarRecibe.setOnClickListener(abrirRecibe);
         if (cardFirmaRecibe != null) cardFirmaRecibe.setOnClickListener(abrirRecibe);
+
+        View.OnClickListener abrirInspector = v -> com.example.appoperaciones.Clases.ActasUiHelper.showSignatureDialog(
+                EncuestaTiendaActivity.this,
+                "Firma de quien realiza la inspección",
+                dataUri -> {
+                    firmaInspectorBase64 = extraerBase64Puro(dataUri);
+                    actualizarPreviewFirma(false);
+                }
+        );
+        if (btnFirmarInspector != null) btnFirmarInspector.setOnClickListener(abrirInspector);
+        if (cardFirmaInspector != null) cardFirmaInspector.setOnClickListener(abrirInspector);
+
         if (btnLimpiarFirma != null) {
             btnLimpiarFirma.setOnClickListener(v -> {
                 firmaRecibeBase64 = "";
@@ -270,14 +284,6 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
             });
         }
 
-        View.OnClickListener abrirInspector = v -> {
-            ActasUiHelper.showSignatureDialog(EncuestaTiendaActivity.this, "Firma de quien realiza la inspección", dataUri -> {
-                firmaInspectorBase64 = extraerBase64Puro(dataUri);
-                actualizarPreviewFirma(false);
-            });
-        };
-        if (btnFirmarInspector != null) btnFirmarInspector.setOnClickListener(abrirInspector);
-        if (cardFirmaInspector != null) cardFirmaInspector.setOnClickListener(abrirInspector);
         if (btnLimpiarFirmaInspector != null) {
             btnLimpiarFirmaInspector.setOnClickListener(v -> {
                 firmaInspectorBase64 = "";
@@ -431,6 +437,41 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
         if (etMedidasCorrectivas != null) {
             outState.putString("saved_medidas_correctivas", etMedidasCorrectivas.getText().toString());
         }
+        outState.putString("saved_firma_recibe", firmaRecibeBase64 != null ? firmaRecibeBase64 : "");
+        outState.putString("saved_firma_inspector", firmaInspectorBase64 != null ? firmaInspectorBase64 : "");
+    }
+
+    private String extraerBase64Puro(String dataUri) {
+        if (dataUri == null) return "";
+        int idx = dataUri.indexOf(',');
+        return idx >= 0 ? dataUri.substring(idx + 1) : dataUri;
+    }
+
+    private void actualizarPreviewFirma(boolean esRecibe) {
+        String b64 = esRecibe ? firmaRecibeBase64 : firmaInspectorBase64;
+        android.widget.ImageView iv = esRecibe ? ivFirmaRecibePreview : ivFirmaInspectorPreview;
+        TextView tvEmpty = esRecibe ? tvFirmaRecibeEmpty : tvFirmaInspectorEmpty;
+        Button btnLimpiar = esRecibe ? btnLimpiarFirma : btnLimpiarFirmaInspector;
+
+        if (b64 != null && !b64.isEmpty()) {
+            try {
+                byte[] decoded = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(decoded, 0, decoded.length);
+                if (bmp != null && iv != null) {
+                    iv.setImageBitmap(bmp);
+                    iv.setVisibility(View.VISIBLE);
+                    if (tvEmpty != null) tvEmpty.setVisibility(View.GONE);
+                    if (btnLimpiar != null) btnLimpiar.setVisibility(View.VISIBLE);
+                    return;
+                }
+            } catch (Exception ignored) {}
+        }
+        if (iv != null) {
+            iv.setImageDrawable(null);
+            iv.setVisibility(View.GONE);
+        }
+        if (tvEmpty != null) tvEmpty.setVisibility(View.VISIBLE);
+        if (btnLimpiar != null) btnLimpiar.setVisibility(View.GONE);
     }
 
     private String getDraftKey() {
@@ -703,45 +744,6 @@ public class EncuestaTiendaActivity extends AppCompatActivity {
         String firmaInspBase64 = this.firmaInspectorBase64 != null ? this.firmaInspectorBase64 : "";
 
         service.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, idtienda, idempleado, idencuesta, nombreRecibe, cargoRecibe, medidasCorrectivas, firmaBase64, firmaInspBase64);
-    }
-
-    private String extraerBase64Puro(String dataUri) {
-        if (dataUri == null) return "";
-        int idx = dataUri.indexOf(',');
-        return idx >= 0 ? dataUri.substring(idx + 1).trim() : dataUri.trim();
-    }
-
-    private void actualizarPreviewFirma(boolean esRecibe) {
-        String b64 = esRecibe ? firmaRecibeBase64 : firmaInspectorBase64;
-        android.widget.ImageView img = esRecibe ? imgFirmaRecibe : imgFirmaInspector;
-        TextView tv = esRecibe ? tvEstadoFirmaRecibe : tvEstadoFirmaInspector;
-        Button btnLimpiar = esRecibe ? btnLimpiarFirma : btnLimpiarFirmaInspector;
-
-        if (b64 != null && !b64.isEmpty()) {
-            try {
-                byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
-                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                if (img != null && bmp != null) {
-                    img.setImageBitmap(bmp);
-                    img.setVisibility(View.VISIBLE);
-                }
-            } catch (Exception ignored) {}
-            if (tv != null) {
-                tv.setText("Firma capturada (toca para rehacer)");
-                tv.setTextColor(Color.parseColor("#16A34A"));
-            }
-            if (btnLimpiar != null) btnLimpiar.setVisibility(View.VISIBLE);
-        } else {
-            if (img != null) {
-                img.setImageBitmap(null);
-                img.setVisibility(View.GONE);
-            }
-            if (tv != null) {
-                tv.setText("Sin firma — Toca aquí para firmar");
-                tv.setTextColor(Color.parseColor("#64748B"));
-            }
-            if (btnLimpiar != null) btnLimpiar.setVisibility(View.GONE);
-        }
     }
 
     private void mostrarDialogoError(String mensaje) {

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -91,6 +92,11 @@ public class ActaFormularioActivity extends AppCompatActivity {
     private final List<TiendaOption> tiendaOptions = new ArrayList<>();
     private boolean userTouchedTienda = false;
 
+    private static final String PREFS_DRAFT_ACTAS = "draft_actas";
+    private static final long DRAFT_TTL_MS = 24L * 60L * 60L * 1000L;
+    private boolean actaGuardada = false;
+    private boolean formularioListo = false;
+
     private static class TiendaOption {
         final Integer idtienda;
         final String nombre;
@@ -154,15 +160,36 @@ public class ActaFormularioActivity extends AppCompatActivity {
         estAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spEstado.setAdapter(estAdapter);
 
-        btnCancelar.setOnClickListener(v -> finish());
+        btnCancelar.setOnClickListener(v -> confirmarSalida());
         btnGuardar.setOnClickListener(v -> guardarActa());
 
         iniciarCarga();
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (!actaGuardada && formularioListo && !isFinishing()) {
+            guardarBorrador();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!actaGuardada && formularioListo && !isFinishing()) {
+            guardarBorrador();
+            Toast.makeText(this, "Borrador guardado automáticamente.", Toast.LENGTH_SHORT).show();
+        }
+        super.onBackPressed();
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
+            if (!actaGuardada && formularioListo && !isFinishing()) {
+                guardarBorrador();
+                Toast.makeText(this, "Borrador guardado automáticamente.", Toast.LENGTH_SHORT).show();
+            }
             finish();
             return true;
         }
@@ -209,6 +236,12 @@ public class ActaFormularioActivity extends AppCompatActivity {
                         getSupportActionBar().setTitle("Editar " + data.optString("tipo_nombre", "Acta"));
                     }
                     setSpinnerSelection(spEstado, data.optString("estado", "En Seguimiento"));
+                    JSONObject borrador = cargarBorrador();
+                    if (borrador != null) {
+                        actaExistente = borrador;
+                        setSpinnerSelection(spEstado, borrador.optString("estado", data.optString("estado", "En Seguimiento")));
+                        Toast.makeText(ActaFormularioActivity.this, "Se recuperó un borrador guardado localmente.", Toast.LENGTH_SHORT).show();
+                    }
                     renderFormulario();
                 }
 
@@ -232,6 +265,12 @@ public class ActaFormularioActivity extends AppCompatActivity {
             tvSubtitulo.setText("Nueva: " + tipo.nombre + consLabel);
             if (getSupportActionBar() != null) {
                 getSupportActionBar().setTitle(tipo.nombre);
+            }
+            JSONObject borrador = cargarBorrador();
+            if (borrador != null) {
+                actaExistente = borrador;
+                setSpinnerSelection(spEstado, borrador.optString("estado", "En Seguimiento"));
+                Toast.makeText(this, "Se recuperó un borrador guardado localmente.", Toast.LENGTH_SHORT).show();
             }
             renderFormulario();
         }
@@ -477,6 +516,7 @@ public class ActaFormularioActivity extends AppCompatActivity {
                 addFirmaSlotView(fCard, claveRol, etiqRol, fAct);
             }
         }
+        formularioListo = true;
     }
 
     private void renderTablesGroup(JSONArray tablasDef, JSONObject tablasData, boolean onlyAsistencia) {
@@ -852,6 +892,187 @@ public class ActaFormularioActivity extends AppCompatActivity {
         }
     }
 
+    private String getDraftKey() {
+        if (idActa > 0) {
+            return "draft_acta_edit_" + idActa;
+        }
+        return "draft_acta_new_" + idTipoActa;
+    }
+
+    private void confirmarSalida() {
+        if (!formularioListo || actaGuardada) {
+            finish();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("¿Salir del acta?")
+                .setMessage("Puedes guardar un borrador local para continuar diligenciando después, o descartar los cambios actuales.")
+                .setPositiveButton("Guardar borrador y salir", (d, w) -> {
+                    guardarBorrador();
+                    Toast.makeText(this, "Borrador guardado.", Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .setNegativeButton("Descartar cambios", (d, w) -> {
+                    actaGuardada = true;
+                    limpiarBorrador();
+                    finish();
+                })
+                .setNeutralButton("Seguir editando", (d, w) -> d.dismiss())
+                .show();
+    }
+
+    private void guardarBorrador() {
+        if (actaGuardada || !formularioListo || isFinishing()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed()) return;
+        try {
+            JSONObject borrador = construirPayload(true);
+            SharedPreferences draftPrefs = getSharedPreferences(PREFS_DRAFT_ACTAS, MODE_PRIVATE);
+            String draftKey = getDraftKey();
+            draftPrefs.edit()
+                    .putString(draftKey, borrador.toString())
+                    .putLong(draftKey + "_timestamp", System.currentTimeMillis())
+                    .commit();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private JSONObject cargarBorrador() {
+        try {
+            SharedPreferences draftPrefs = getSharedPreferences(PREFS_DRAFT_ACTAS, MODE_PRIVATE);
+            String draftKey = getDraftKey();
+            if (!draftPrefs.contains(draftKey)) return null;
+
+            long draftTime = draftPrefs.getLong(draftKey + "_timestamp", 0L);
+            boolean valido = (draftTime > 0L) && ((System.currentTimeMillis() - draftTime) < DRAFT_TTL_MS);
+            if (!valido) {
+                limpiarBorrador();
+                return null;
+            }
+            String raw = draftPrefs.getString(draftKey, null);
+            if (raw == null || raw.isEmpty()) return null;
+            return new JSONObject(raw);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private void limpiarBorrador() {
+        try {
+            SharedPreferences draftPrefs = getSharedPreferences(PREFS_DRAFT_ACTAS, MODE_PRIVATE);
+            String draftKey = getDraftKey();
+            draftPrefs.edit()
+                    .remove(draftKey)
+                    .remove(draftKey + "_timestamp")
+                    .commit();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private JSONObject construirPayload(boolean incluirFilasVacias) throws Exception {
+        String asunto = etAsunto != null ? etAsunto.getText().toString().trim() : "";
+        String fecha = tvFecha != null ? tvFecha.getText().toString().trim() : "";
+
+        JSONObject datos = new JSONObject();
+        for (Map.Entry<String, EditText> entry : camposTextoMap.entrySet()) {
+            datos.put(entry.getKey(), entry.getValue().getText().toString());
+        }
+        for (Map.Entry<String, TextView> entry : camposFechaExtraMap.entrySet()) {
+            datos.put(entry.getKey(), entry.getValue().getText().toString().trim());
+        }
+        if (esquemaActual.optBoolean("usa_colaborador_cabecera", false)) {
+            datos.put("quien_realiza", selectedQuienNombre);
+            datos.put("cargo_colaborador", etCargoColaborador != null ? etCargoColaborador.getText().toString().trim() : "");
+        }
+
+        JSONObject tablasJson = new JSONObject();
+        for (Map.Entry<String, List<TablaRowHolder>> entry : tablasMap.entrySet()) {
+            JSONArray arr = new JSONArray();
+            for (TablaRowHolder row : entry.getValue()) {
+                JSONObject df = new JSONObject();
+                boolean tieneContenido = (row.idempleado != null && row.idempleado > 0)
+                        || (row.firmaData != null && !row.firmaData.isEmpty());
+
+                for (Map.Entry<String, View> cw : row.colWidgets.entrySet()) {
+                    String val = extractWidgetValue(cw.getValue());
+                    df.put(cw.getKey(), val);
+                    if (!val.trim().isEmpty() && !"Si".equals(val) && !"En proceso".equals(val)) {
+                        tieneContenido = true;
+                    }
+                }
+
+                if (incluirFilasVacias || tieneContenido) {
+                    JSONObject rowObj = new JSONObject();
+                    if (row.idfila > 0) rowObj.put("idfila", row.idfila);
+                    if (row.idempleado != null && row.idempleado > 0) {
+                        rowObj.put("idempleado", row.idempleado);
+                    } else {
+                        rowObj.put("idempleado", JSONObject.NULL);
+                    }
+                    rowObj.put("datos", df);
+                    rowObj.put("firma", row.firmaData != null ? row.firmaData : "");
+                    arr.put(rowObj);
+                }
+            }
+            tablasJson.put(entry.getKey(), arr);
+        }
+
+        JSONArray firmasArr = new JSONArray();
+        for (FirmaSlotHolder slot : firmasSlots) {
+            JSONObject fObj = new JSONObject();
+            fObj.put("clave_rol", slot.claveRol);
+            fObj.put("etiqueta_rol", slot.etiquetaRol);
+            if (slot.idempleado != null && slot.idempleado > 0) {
+                fObj.put("idempleado", slot.idempleado);
+            } else {
+                fObj.put("idempleado", JSONObject.NULL);
+            }
+            fObj.put("nombre_firmante", slot.etNombre.getText().toString().trim());
+            fObj.put("cargo_firmante", slot.etCargo.getText().toString().trim());
+            fObj.put("firma", slot.firmaData != null ? slot.firmaData : "");
+            firmasArr.put(fObj);
+        }
+
+        JSONObject payload = new JSONObject();
+        if (idActa > 0) payload.put("idacta", idActa);
+        payload.put("idtipoacta", idTipoActa);
+        payload.put("idempleado_crea", selectedQuienId);
+        if (selectedColaboradorId != null && selectedColaboradorId > 0) {
+            payload.put("idempleado_colaborador", selectedColaboradorId);
+        } else {
+            payload.put("idempleado_colaborador", JSONObject.NULL);
+        }
+
+        TiendaOption tSel = spTienda != null && spTienda.getSelectedItem() instanceof TiendaOption
+                ? (TiendaOption) spTienda.getSelectedItem() : null;
+        if (tSel != null && tSel.idtienda != null) {
+            payload.put("idtienda", tSel.idtienda);
+        } else {
+            payload.put("idtienda", JSONObject.NULL);
+        }
+
+        payload.put("lugar", etLugar != null ? etLugar.getText().toString().trim() : "");
+        payload.put("fecha_acta", fecha);
+        payload.put("hora_inicio", tvHoraInicio != null ? tvHoraInicio.getText().toString().trim() : "");
+        payload.put("hora_fin", tvHoraFin != null ? tvHoraFin.getText().toString().trim() : "");
+
+        String subtipo = "";
+        if (rgSubtipo != null && rgSubtipo.getCheckedRadioButtonId() != -1) {
+            RadioButton rb = rgSubtipo.findViewById(rgSubtipo.getCheckedRadioButtonId());
+            if (rb != null) subtipo = rb.getText().toString();
+        }
+        payload.put("subtipo", subtipo);
+        payload.put("asunto", asunto);
+        payload.put("estado", spEstado.getSelectedItem() != null ? spEstado.getSelectedItem().toString() : "En Seguimiento");
+        payload.put("origen", "AppOperaciones");
+        payload.put("datos", datos);
+        payload.put("tablas", tablasJson);
+        payload.put("firmas", firmasArr);
+        return payload;
+    }
+
     private void guardarActa() {
         String asunto = etAsunto != null ? etAsunto.getText().toString().trim() : "";
         String fecha = tvFecha != null ? tvFecha.getText().toString().trim() : "";
@@ -865,101 +1086,7 @@ public class ActaFormularioActivity extends AppCompatActivity {
         }
 
         try {
-            JSONObject datos = new JSONObject();
-            for (Map.Entry<String, EditText> entry : camposTextoMap.entrySet()) {
-                datos.put(entry.getKey(), entry.getValue().getText().toString());
-            }
-            for (Map.Entry<String, TextView> entry : camposFechaExtraMap.entrySet()) {
-                datos.put(entry.getKey(), entry.getValue().getText().toString().trim());
-            }
-            if (esquemaActual.optBoolean("usa_colaborador_cabecera", false)) {
-                datos.put("quien_realiza", selectedQuienNombre);
-                datos.put("cargo_colaborador", etCargoColaborador != null ? etCargoColaborador.getText().toString().trim() : "");
-            }
-
-            JSONObject tablasJson = new JSONObject();
-            for (Map.Entry<String, List<TablaRowHolder>> entry : tablasMap.entrySet()) {
-                JSONArray arr = new JSONArray();
-                for (TablaRowHolder row : entry.getValue()) {
-                    JSONObject df = new JSONObject();
-                    boolean tieneContenido = (row.idempleado != null && row.idempleado > 0)
-                            || (row.firmaData != null && !row.firmaData.isEmpty());
-
-                    for (Map.Entry<String, View> cw : row.colWidgets.entrySet()) {
-                        String val = extractWidgetValue(cw.getValue());
-                        df.put(cw.getKey(), val);
-                        if (!val.trim().isEmpty() && !"Si".equals(val) && !"En proceso".equals(val)) {
-                            tieneContenido = true;
-                        }
-                    }
-
-                    if (tieneContenido) {
-                        JSONObject rowObj = new JSONObject();
-                        if (row.idfila > 0) rowObj.put("idfila", row.idfila);
-                        if (row.idempleado != null && row.idempleado > 0) {
-                            rowObj.put("idempleado", row.idempleado);
-                        } else {
-                            rowObj.put("idempleado", JSONObject.NULL);
-                        }
-                        rowObj.put("datos", df);
-                        rowObj.put("firma", row.firmaData != null ? row.firmaData : "");
-                        arr.put(rowObj);
-                    }
-                }
-                tablasJson.put(entry.getKey(), arr);
-            }
-
-            JSONArray firmasArr = new JSONArray();
-            for (FirmaSlotHolder slot : firmasSlots) {
-                JSONObject fObj = new JSONObject();
-                fObj.put("clave_rol", slot.claveRol);
-                fObj.put("etiqueta_rol", slot.etiquetaRol);
-                if (slot.idempleado != null && slot.idempleado > 0) {
-                    fObj.put("idempleado", slot.idempleado);
-                } else {
-                    fObj.put("idempleado", JSONObject.NULL);
-                }
-                fObj.put("nombre_firmante", slot.etNombre.getText().toString().trim());
-                fObj.put("cargo_firmante", slot.etCargo.getText().toString().trim());
-                fObj.put("firma", slot.firmaData != null ? slot.firmaData : "");
-                firmasArr.put(fObj);
-            }
-
-            JSONObject payload = new JSONObject();
-            if (idActa > 0) payload.put("idacta", idActa);
-            payload.put("idtipoacta", idTipoActa);
-            payload.put("idempleado_crea", selectedQuienId);
-            if (selectedColaboradorId != null && selectedColaboradorId > 0) {
-                payload.put("idempleado_colaborador", selectedColaboradorId);
-            } else {
-                payload.put("idempleado_colaborador", JSONObject.NULL);
-            }
-
-            TiendaOption tSel = spTienda != null && spTienda.getSelectedItem() instanceof TiendaOption
-                    ? (TiendaOption) spTienda.getSelectedItem() : null;
-            if (tSel != null && tSel.idtienda != null) {
-                payload.put("idtienda", tSel.idtienda);
-            } else {
-                payload.put("idtienda", JSONObject.NULL);
-            }
-
-            payload.put("lugar", etLugar != null ? etLugar.getText().toString().trim() : "");
-            payload.put("fecha_acta", fecha);
-            payload.put("hora_inicio", tvHoraInicio != null ? tvHoraInicio.getText().toString().trim() : "");
-            payload.put("hora_fin", tvHoraFin != null ? tvHoraFin.getText().toString().trim() : "");
-
-            String subtipo = "";
-            if (rgSubtipo != null && rgSubtipo.getCheckedRadioButtonId() != -1) {
-                RadioButton rb = rgSubtipo.findViewById(rgSubtipo.getCheckedRadioButtonId());
-                if (rb != null) subtipo = rb.getText().toString();
-            }
-            payload.put("subtipo", subtipo);
-            payload.put("asunto", asunto);
-            payload.put("estado", spEstado.getSelectedItem() != null ? spEstado.getSelectedItem().toString() : "En Seguimiento");
-            payload.put("origen", "AppOperaciones");
-            payload.put("datos", datos);
-            payload.put("tablas", tablasJson);
-            payload.put("firmas", firmasArr);
+            JSONObject payload = construirPayload(false);
 
             pbLoading.setVisibility(View.VISIBLE);
             btnGuardar.setEnabled(false);
@@ -969,6 +1096,8 @@ public class ActaFormularioActivity extends AppCompatActivity {
                 public void onSuccess(JSONObject data) {
                     pbLoading.setVisibility(View.GONE);
                     btnGuardar.setEnabled(true);
+                    actaGuardada = true;
+                    limpiarBorrador();
                     new AlertDialog.Builder(ActaFormularioActivity.this)
                             .setTitle("Acta guardada")
                             .setMessage(data.optString("message", "Acta guardada correctamente."))
@@ -984,6 +1113,7 @@ public class ActaFormularioActivity extends AppCompatActivity {
                 public void onError(String message) {
                     pbLoading.setVisibility(View.GONE);
                     btnGuardar.setEnabled(true);
+                    actaGuardada = false;
                     Toast.makeText(ActaFormularioActivity.this, message, Toast.LENGTH_LONG).show();
                 }
             });

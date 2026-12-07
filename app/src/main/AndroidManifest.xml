@@ -22,6 +22,7 @@
         <activity
             android:name=".ActaFormularioActivity"
             android:label="Diligenciar Acta"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".EncuestaTiendaActivity"
